@@ -5,8 +5,7 @@ El código está completo y probado sin hardware (`pytest`: núcleo del carrito,
 ## 1. Hardware (primero: es lo que más tarda)
 
 - [ ] **Ménsula y cuna.** Ménsula lateral derecha de 8 × 8 cm con cuna cónica para cubos de 25 mm, con la cuna a 11 cm del centro del carrito. Medir la altura de la cuna (entre 9 y 12 cm) y escribirla en el `README.md`. Altura total del carrito ≤ 12,5 cm.
-- [ ] Imprimir los tags 36h11 con ID 1 a 4 de 6 cm con la herramienta del curso: `python vendor/granprix/estacion/herramientas/herramienta_apriltag.py crear --id 1 --tamano-mm 60`. Medir el cuadro negro impreso → `tamano_tag` en `carrito/capytown_granprix/config/carrito.yaml`.
-
+- [ ] Imprimir `docs/tags/tags_granprix_A4.pdf` al 100 % (IDs 1 a 4, cuadro negro de 60 mm; también están en PNG y SVG). Medir el cuadro negro con regla → `tamano_tag` en `carrito/capytown_granprix/config/carrito.yaml`. Si el curso pone sus propios tags en los docks, se usan esos.
 ## 2. Carrito (Pi5)
 
 - [ ] Instalar dependencias: `pip install -r carrito/capytown_granprix/requirements.txt --break-system-packages`.
