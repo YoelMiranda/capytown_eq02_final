@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de Pits · CapyTown eq02</title>
+<style>
+:root{--bg:#0f141c;--card:#171e2a;--ink:#e9eef6;--muted:#93a0b4;--line:#283247;--ok:#22a06b;--bad:#d9412b;--warn:#e3a52f;--best:#7b3fe4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,Segoe UI,sans-serif}
+.wrap{max-width:1250px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-bottom:14px}
+header h1{font-size:20px;margin:0 auto 0 0}
+.big small{display:block;font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.big b{font:600 30px ui-monospace,Consolas,monospace}
+.flag{padding:8px 18px;border-radius:6px;font-weight:700;letter-spacing:.06em;color:#fff}
+.flag.verde{background:var(--ok)}.flag.amarilla{background:var(--warn);color:#1a1a1a}.flag.roja{background:var(--bad)}
+.flag.cuadros{background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/16px 16px;color:#111;text-shadow:0 0 3px #fff}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+table{width:100%;border-collapse:collapse;font:13px ui-monospace,Consolas,monospace}
+th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500}
+.morado{background:var(--best);color:#fff}.verde{background:var(--ok);color:#fff}.amarillo{background:var(--warn);color:#111}
+.est{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.est div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.est b{display:block}.est i{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:inherit;font-weight:600;padding:9px 16px;border-radius:7px;border:1px solid var(--line);background:#222c3d;color:var(--ink);cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.go{background:var(--ok);border-color:var(--ok)}
+#estop{position:fixed;right:18px;bottom:18px;background:var(--bad);border:3px solid #fff;width:120px;height:120px;border-radius:50%;font-size:20px;box-shadow:0 4px 18px #0008;z-index:9}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font:13px ui-monospace,Consolas,monospace}
+.kv span:nth-child(odd){color:var(--muted)}
+.log{font:12px ui-monospace,Consolas,monospace;color:var(--muted);max-height:220px;overflow:auto;line-height:1.6}
+#video{width:100%;aspect-ratio:4/3;background:#000;border-radius:6px;object-fit:contain}
+.estado{font:600 15px ui-monospace,Consolas,monospace}
+.cuenta{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:800 220px system-ui;background:#000a;z-index:8}
+</style>
+</head>
+<body>
+<div class="cuenta" id="cuenta"></div>
+<div class="wrap">
+  <header>
+    <h1>Tablero de Pits · <span id="eq">eq02</span></h1>
+    <div class="big"><small>CRONÓMETRO</small><b id="crono">00:00.0</b></div>
+    <div class="big"><small>VUELTA</small><b id="vuelta">0/4</b></div>
+    <div class="big"><small>INTERVENCIONES</small><b id="interv">0</b></div>
+    <div class="flag verde" id="flag">BANDERA VERDE</div>
+  </header>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Control</h2>
+        <div class="btns">
+          <button class="go" id="b-iniciar" onclick="orden('iniciar')">Iniciar</button>
+          <button onclick="confirmar('reset','Reset carrito: cuenta como 1 intervención. ¿Seguro?')">Reset carrito</button>
+          <button onclick="confirmar('reiniciar_vuelta','Reiniciar vuelta: cuenta como 1 intervención. ¿Seguro?')">Reiniciar vuelta</button>
+          <button onclick="confirmar('fisica','¿Declarar un toque físico? Cuenta 1 (no declararlo y que salga en el video cuenta 3).')">Declarar toque físico</button>
+          <button onclick="orden('nueva_tanda')">Nueva tanda</button>
+        </div>
+        <div class="estado">Estado: <span id="estado">—</span> <span id="detalle" style="color:var(--muted)"></span></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Cronometraje</h2>
+        <table><thead><tr><th>V</th><th>S1 E1→E2</th><th>S2 E2→E3</th><th>S3 E3→E4</th><th>S4 E4→E1</th><th>Total</th><th>Válida</th></tr></thead><tbody id="tabla"></tbody></table>
+        <div class="kv" style="margin-top:10px"><span>Última vuelta</span><span id="ultima">—</span><span>Mejor vuelta</span><span id="mejor">—</span><span>Delta</span><span id="delta">—</span></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Estaciones</h2>
+        <div class="est" id="est"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Carrito</h2>
+        <img id="video" alt="video en vivo del carrito">
+        <div class="kv" style="margin-top:10px" id="carrito"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Bitácora</h2>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<button id="estop" onclick="orden('estop')">E-STOP</button>
+<script>
+const $ = id => document.getElementById(id);
+const f1 = v => v == null ? '—' : Number(v).toFixed(1).replace('.', ',');
+const mmss = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return String(m).padStart(2, '0') + ':' + (s - 60 * m).toFixed(1).padStart(4, '0'); };
+const hora = t => new Date(t * 1000).toLocaleTimeString('es-PE', {hour12: false});
+async function orden(o) { try { await fetch('/api/orden/' + o, {method: 'POST'}); } catch (e) {} }
+function confirmar(o, txt) { if (confirm(txt)) orden(o); }
+$('video').src = `http://${location.hostname}:8081/video`;
+async function refrescar() {
+  let d;
+  try { d = await (await fetch('/api/estado')).json(); } catch (e) { $('estado').textContent = 'sin conexión con el carrito'; return; }
+  const c = d.crono || {};
+  $('eq').textContent = 'eq' + String(d.equipo || 2).padStart(2, '0');
+  $('crono').textContent = mmss(c.cronometro);
+  $('vuelta').textContent = (c.vuelta || 0) + '/4';
+  $('interv').textContent = d.intervenciones || 0;
+  const fl = d.bandera || 'verde';
+  $('flag').className = 'flag ' + fl; $('flag').textContent = fl === 'cuadros' ? 'BANDERA A CUADROS' : 'BANDERA ' + fl.toUpperCase();
+  $('estado').textContent = d.estado || '—'; $('detalle').textContent = (d.detalle || '') + (d.bloqueo ? ' · detenido: ' + d.bloqueo : '');
+  $('b-iniciar').disabled = !d.turno || d.en_carrera;
+  $('cuenta').style.display = d.estado === 'CUENTA' ? 'flex' : 'none'; $('cuenta').textContent = d.cuenta || '';
+  const col = c.colores || [];
+  $('tabla').innerHTML = (c.tabla || []).map((v, i) => '<tr><td>' + v.numero + '</td>' +
+    [0, 1, 2, 3].map(k => `<td class="${(col[i] || [])[k] || ''}">${f1(v.sectores[k])}</td>`).join('') +
+    `<td>${v.tiempo == null ? '…' : mmss(v.tiempo)}</td><td>${v.tiempo == null ? '' : (v.valida ? 'sí' : 'no')}</td></tr>`).join('');
+  $('ultima').textContent = c.ultima == null ? '—' : mmss(c.ultima);
+  $('mejor').textContent = c.mejor == null ? '—' : mmss(c.mejor);
+  $('delta').textContent = c.delta == null ? '—' : '+' + f1(c.delta) + ' s';
+  const est = d.estaciones || {}, red = d.red || {};
+  $('est').innerHTML = [1, 2, 3, 4].map(n => { const e = est[n] || {}; const rem = (red.estaciones || {})[n];
+    return `<div><b>E${n}</b><i>${e.estado || '—'}</i><i>brazo: ${rem || '—'}</i><i>pit ${f1(e.t_pit)} s</i><i>${e.antes == null ? '' : f1(e.antes) + ' → ' + f1(e.despues) + ' cm'}</i></div>`; }).join('');
+  const p = d.pose || {};
+  $('carrito').innerHTML = [
+    ['Pieza a bordo', d.pieza || 'vacío'], ['v / ω', `${(d.v || 0).toFixed(2)} m/s · ${(d.w || 0).toFixed(2)} rad/s`],
+    ['Batería', d.bateria == null ? '—' : d.bateria + ' V'], ['Latencia', red.latencia_ms == null ? '—' : red.latencia_ms + ' ms'],
+    ['Escala distancia', (d.cd || 1).toFixed(3)], ['Escala giro', (d.ca || 1).toFixed(3)],
+    ['Pose (map)', `x ${(p.x || 0).toFixed(2)} · y ${(p.y || 0).toFixed(2)} · θ ${((p.th || 0) * 57.3).toFixed(0)}°`],
+    ['Broker', red.conectado ? 'conectado' : 'DESCONECTADO'], ['Race Control', `fase ${red.fase || '—'} · turno ${d.turno ? 'sí' : 'no'}`],
+  ].map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  $('log').innerHTML = (d.bitacora || []).slice().reverse().map(b => hora(b.t) + ' ' + b.texto).join('<br>');
+}
+setInterval(refrescar, 250); refrescar();
+</script>
+</body>
+</html>

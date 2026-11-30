@@ -1,0 +1,22 @@
+# Plantilla: deploy.sh reemplaza @REPO@ y @USUARIO@ y la instala en /etc/systemd/system/.
+# Las variables van en /etc/granprix/estacion.env (también la escribe deploy.sh):
+#   GRANPRIX_ROL=2
+#   GRANPRIX_BROKER=192.168.50.10
+#   GRANPRIX_EXTRA=            (por ejemplo --brazo simulado)
+#   GRANPRIX_MQTT_CLAVE=...    (si el broker tiene usuarios)
+[Unit]
+Description=GranPrix eq02 - programa de estacion
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/granprix/estacion.env
+User=@USUARIO@
+WorkingDirectory=@REPO@/estacion
+ExecStart=/bin/sh -c 'exec @REPO@/.venv/bin/python -m estacion_eq02 --rol "$GRANPRIX_ROL" --broker "$GRANPRIX_BROKER" $GRANPRIX_EXTRA'
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

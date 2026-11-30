@@ -1,0 +1,8 @@
+# Dependencias Python del carrito (además de ROS 2). En el Pi5:
+#   pip install -r requirements.txt --break-system-packages
+pupil-apriltags
+opencv-python-headless>=4.8   # si ROS ya trae OpenCV, se puede omitir
+numpy
+paho-mqtt>=2.0
+fastapi
+uvicorn

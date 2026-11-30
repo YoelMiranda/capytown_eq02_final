@@ -1,0 +1,5 @@
+# Programa de estación (Jetson del JetCobot). deploy.sh lo instala en un venv.
+paho-mqtt>=2.0
+numpy
+pyyaml
+pymycobot          # solo hace falta con --brazo real

@@ -1,0 +1,73 @@
+# Configuración del programa de estación del equipo 02.
+# Coordenadas del brazo en mm, en el marco de get_coords()/send_coords() (origen en la base).
+# Todo lo marcado MEDIR se ajusta en la mesa real (ver PENDIENTES.md). Si el curso entrega
+# docks/dock_frames.yaml, copien de ahí `brazo_en_dock` y `yaw_brazo_deg` de cada estación.
+
+comun:
+  velocidad: 40                 # velocidad de pymycobot (1-100)
+  cuna_en_carrito: [0.0, -0.11] # m, cuna 11 cm a la derecha del centro del carrito (reto, sección 4)
+  z_cuna_mm: 60.0               # MEDIR: z de la brida para agarrar el cubo en la cuna (~5 cm bajo la base)
+  z_aproximacion_mm: 60.0       # se sube esto antes y después de cada agarre
+  holgura_soltar_mm: 5.0
+  pinza_abierta: 100
+  pinza_cerrada: 25
+  t_pinza_s: 0.8
+  yaw_pinza_deg: 0.0            # MEDIR: giro extra de la pinza para que muerda el cubo de frente
+  yaw_almacen_deg: 0.0
+  reposo_mm: [120.0, 120.0, 200.0]   # fuera del paso del carrito
+  precargar_e1: true            # E1 deja el cubo A ya agarrado sobre la cuna mientras espera
+  tol_pos_m: 0.04
+  tol_ang_deg: 6.0
+  tol_llegada_deg: 2.5
+  t_max_movimiento: 6.0
+  t_lista_s: 1.5
+
+estaciones:
+  1:   # E1 · largada · carga A
+    brazo_en_dock: [0.0, -0.29] # m, eje del brazo en el marco del dock (29 cm a la derecha)
+    yaw_brazo_deg: 90.0         # MEDIR: hacia dónde mira el x del brazo, en el marco del dock
+    correccion_cuna_mm: [0.0, 0.0]
+    almacen_mm:                 # MEDIR: 4 ranuras con piezas A
+      - [20.0, 190.0, 110.0]
+      - [60.0, 190.0, 110.0]
+      - [100.0, 190.0, 110.0]
+      - [140.0, 190.0, 110.0]
+    recepcion_mm: []
+  2:   # E2 · pit 1 · A -> B
+    brazo_en_dock: [0.0, -0.29]
+    yaw_brazo_deg: 90.0
+    correccion_cuna_mm: [0.0, 0.0]
+    almacen_mm:                 # MEDIR: piezas B
+      - [20.0, 190.0, 110.0]
+      - [60.0, 190.0, 110.0]
+      - [100.0, 190.0, 110.0]
+      - [140.0, 190.0, 110.0]
+    recepcion_mm:               # MEDIR: bandeja donde se dejan las A
+      - [20.0, -190.0, 115.0]
+      - [60.0, -190.0, 115.0]
+      - [100.0, -190.0, 115.0]
+      - [140.0, -190.0, 115.0]
+  3:   # E3 · pit 2 · B -> C
+    brazo_en_dock: [0.0, -0.29]
+    yaw_brazo_deg: 90.0
+    correccion_cuna_mm: [0.0, 0.0]
+    almacen_mm:
+      - [20.0, 190.0, 110.0]
+      - [60.0, 190.0, 110.0]
+      - [100.0, 190.0, 110.0]
+      - [140.0, 190.0, 110.0]
+    recepcion_mm:
+      - [20.0, -190.0, 115.0]
+      - [60.0, -190.0, 115.0]
+      - [100.0, -190.0, 115.0]
+      - [140.0, -190.0, 115.0]
+  4:   # E4 · meta · descarga C
+    brazo_en_dock: [0.0, -0.29]
+    yaw_brazo_deg: 90.0
+    correccion_cuna_mm: [0.0, 0.0]
+    almacen_mm: []
+    recepcion_mm:
+      - [20.0, -190.0, 115.0]
+      - [60.0, -190.0, 115.0]
+      - [100.0, -190.0, 115.0]
+      - [140.0, -190.0, 115.0]
