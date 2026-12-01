@@ -1,0 +1,21 @@
+{
+    "robot": "RosCar5",
+    "fecha": "2026-11-25",
+    "cd": 1.0,
+    "ca": 0.8074,
+    "velocidad_lineal": 0.10,
+    "velocidad_angular": 0.5,
+    "pid": false,
+    "estado": "calibracion_provisional",
+    "pruebas": {
+        "recta_30cm": "correcta",
+        "recta_2m": "aproximadamente 2 metros en 20 segundos",
+        "giro_360": "aproximadamente 355 grados",
+        "giro_90": "90 grados antihorario"
+    },
+    "observaciones": [
+        "Mediciones fisicas aproximadas",
+        "Primer intento de recta de 2m incompleto",
+        "Variabilidad angular pendiente de verificar"
+    ]
+}

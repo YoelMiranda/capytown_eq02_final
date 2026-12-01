@@ -1,0 +1,63 @@
+Pruebas en entorno local sin ROS/hardware. No certifican carrera real.
+test_bandera_roja (carrito.test_integracion.Integracion.test_bandera_roja) ... ok
+test_carrera_completa (carrito.test_integracion.Integracion.test_carrera_completa) ... ok
+test_contrato_original (carrito.test_integracion.Integracion.test_contrato_original) ... ok
+test_ejecutor_y_planificador (carrito.test_integracion.Integracion.test_ejecutor_y_planificador) ... ok
+test_error_grande (carrito.test_integracion.Integracion.test_error_grande) ... ok
+test_estacion_sin_turno (carrito.test_integracion.Integracion.test_estacion_sin_turno) ... ok
+test_perdida_enlace (carrito.test_integracion.Integracion.test_perdida_enlace) ... ok
+test_piezas_y_orden (carrito.test_integracion.Integracion.test_piezas_y_orden) ... ok
+test_pose_frontal (carrito.test_integracion.Integracion.test_pose_frontal) ... ok
+test_recalibracion_y_reintentos (carrito.test_integracion.Integracion.test_recalibracion_y_reintentos) ... ok
+test_sin_turno (carrito.test_integracion.Integracion.test_sin_turno) ... ok
+test_cancelar (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_cancelar) ... ok
+test_correccion (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_correccion) ... ok
+test_dos_intentos_no_por_fotograma (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_dos_intentos_no_por_fotograma) ... ok
+test_intercambio_fallido (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_intercambio_fallido) ... ok
+test_perdida_pose (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_perdida_pose) ... ok
+test_pit_completo (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_pit_completo) ... ok
+test_pose_final_invalida (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_pose_final_invalida) ... ok
+test_reset_no_confirmado (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_reset_no_confirmado) ... ok
+test_resultado_ajeno_o_antiguo (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_resultado_ajeno_o_antiguo) ... ok
+test_roles (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_roles) ... ok
+test_seguridad (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_seguridad) ... ok
+test_sin_tag_y_timeout (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_sin_tag_y_timeout) ... ok
+test_supervisor (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_supervisor) ... ok
+test_tolerancias (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_tolerancias) ... ok
+test_calibrar_distancia_y_giro (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_calibrar_distancia_y_giro) ... ok
+test_comando_compensado (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_comando_compensado) ... ok
+test_cruce_pi (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_cruce_pi) ... ok
+test_dock_e1_rotado (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_dock_e1_rotado) ... ok
+test_dock_e2 (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_dock_e2) ... ok
+test_dock_e3_rotado (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_dock_e3_rotado) ... ok
+test_giro_ambiguo (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_giro_ambiguo) ... ok
+test_giro_negativo (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_giro_negativo) ... ok
+test_inversa (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_inversa) ... ok
+test_pose_invalida (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_pose_invalida) ... ok
+test_reset (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_reset) ... ok
+test_sin_movimiento (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_sin_movimiento) ... ok
+test_bandera_roja (test_seguridad_real.SeguridadReal.test_bandera_roja) ... ok
+test_emergencia (test_seguridad_real.SeguridadReal.test_emergencia) ... ok
+test_perdida_enlace_en_carrera (test_seguridad_real.SeguridadReal.test_perdida_enlace_en_carrera) ... ok
+test_reloj_invalido (test_seguridad_real.SeguridadReal.test_reloj_invalido) ... ok
+test_sin_autorizacion (test_seguridad_real.SeguridadReal.test_sin_autorizacion) ... ok
+test_sin_mqtt (test_seguridad_real.SeguridadReal.test_sin_mqtt) ... ok
+test_sin_odometria (test_seguridad_real.SeguridadReal.test_sin_odometria) ... ok
+test_config_bloqueada (test_paquete_final.Paquete.test_config_bloqueada) ... ok
+test_config_hash (test_paquete_final.Paquete.test_config_hash) ... ok
+test_csv_carrera_simulada (test_paquete_final.Paquete.test_csv_carrera_simulada) ... ok
+test_inicio_explicito (test_paquete_final.Paquete.test_inicio_explicito) ... ok
+test_mqtt_intercambio_y_bandera (test_paquete_final.Paquete.test_mqtt_intercambio_y_bandera) ... ok
+test_pnp_distorsion_y_signos (test_paquete_final.Paquete.test_pnp_distorsion_y_signos) ... ok
+test_sello_ntp (test_paquete_final.Paquete.test_sello_ntp) ... ok
+test_watchdog (test_paquete_final.Paquete.test_watchdog) ... ok
+test_web_local_y_clave (test_paquete_final.Paquete.test_web_local_y_clave) ... Clave de prueba omitida
+ok
+
+----------------------------------------------------------------------
+Ran 53 tests in 0.979s
+
+OK
+
+Sintaxis de código del carrito comprobada con parser Python 3.10.
+Calibraciones idénticas al ZIP de entrada.

@@ -1,0 +1,43 @@
+test_cancelar (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_cancelar) ... ok
+test_correccion (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_correccion) ... ok
+test_dos_intentos_no_por_fotograma (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_dos_intentos_no_por_fotograma) ... ok
+test_intercambio_fallido (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_intercambio_fallido) ... ok
+test_perdida_pose (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_perdida_pose) ... ok
+test_pit_completo (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_pit_completo) ... ok
+test_pose_final_invalida (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_pose_final_invalida) ... ok
+test_reset_no_confirmado (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_reset_no_confirmado) ... ok
+test_resultado_ajeno_o_antiguo (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_resultado_ajeno_o_antiguo) ... ok
+test_roles (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_roles) ... ok
+test_seguridad (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_seguridad) ... ok
+test_sin_tag_y_timeout (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_sin_tag_y_timeout) ... ok
+test_supervisor (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_supervisor) ... ok
+test_tolerancias (carrito.maquina_pit.test_maquina_pit.PruebasPit.test_tolerancias) ... ok
+test_calibrar_distancia_y_giro (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_calibrar_distancia_y_giro) ... ok
+test_comando_compensado (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_comando_compensado) ... ok
+test_cruce_pi (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_cruce_pi) ... ok
+test_dock_e1_rotado (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_dock_e1_rotado) ... ok
+test_dock_e2 (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_dock_e2) ... ok
+test_dock_e3_rotado (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_dock_e3_rotado) ... ok
+test_giro_ambiguo (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_giro_ambiguo) ... ok
+test_giro_negativo (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_giro_negativo) ... ok
+test_inversa (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_inversa) ... ok
+test_pose_invalida (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_pose_invalida) ... ok
+test_reset (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_reset) ... ok
+test_sin_movimiento (carrito.control_odometria.test_reset_recalibracion.PruebasReset.test_sin_movimiento) ... ok
+test_bandera_roja (carrito.test_integracion.Integracion.test_bandera_roja) ... ok
+test_carrera_completa (carrito.test_integracion.Integracion.test_carrera_completa) ... ok
+test_contrato_original (carrito.test_integracion.Integracion.test_contrato_original) ... ok
+test_ejecutor_y_planificador (carrito.test_integracion.Integracion.test_ejecutor_y_planificador) ... ok
+test_error_grande (carrito.test_integracion.Integracion.test_error_grande) ... ok
+test_estacion_sin_turno (carrito.test_integracion.Integracion.test_estacion_sin_turno) ... ok
+test_perdida_enlace (carrito.test_integracion.Integracion.test_perdida_enlace) ... ok
+test_piezas_y_orden (carrito.test_integracion.Integracion.test_piezas_y_orden) ... ok
+test_pose_frontal (carrito.test_integracion.Integracion.test_pose_frontal) ... ok
+test_recalibracion_y_reintentos (carrito.test_integracion.Integracion.test_recalibracion_y_reintentos) ... ok
+test_sin_turno (carrito.test_integracion.Integracion.test_sin_turno) ... ok
+
+----------------------------------------------------------------------
+Ran 37 tests in 0.033s
+
+OK
+SIMULACION: FIN, 4/4 vueltas, 16 pits, 402.80 s, cd=0.9818, ca=0.9866

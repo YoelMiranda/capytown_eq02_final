@@ -1,0 +1,17 @@
+{
+  "equipo": null,
+  "camara_x_m": null,
+  "camara_y_m": null,
+  "tamano_tag_m": 0.06,
+  "calibracion_camara_sha256": null,
+  "calibracion_motores_sha256": null,
+  "verificaciones": {
+    "pose_6cm_28cm_y_signos": false,
+    "montaje_y_cuna_medidos": false,
+    "parada_fisica_y_watchdog_del_driver": false,
+    "tramos_y_giros": false,
+    "acople_fisico": false,
+    "jetcobot_y_red": false,
+    "video_y_rosbag": false
+  }
+}
