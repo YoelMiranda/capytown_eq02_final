@@ -86,7 +86,8 @@ class Vigilante(Node):
 
 
 def main():
-    rclpy.init()
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     nodo = Vigilante()
     try:
         rclpy.spin(nodo)
