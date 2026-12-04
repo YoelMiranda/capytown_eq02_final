@@ -28,8 +28,8 @@ vision_tag:
     alto: 480
     fps: 15
     tamano_tag: 0.06            # MEDIR el cuadro negro impreso
-    fx: 0.0                     # MEDIR: calibración de cámara (0 = aproximar con fov_h)
-    fy: 0.0
+    fx: 352.0                     # MEDIR: calibración de cámara (0 = aproximar con fov_h)
+    fy: 471.0
     cx: 0.0
     cy: 0.0
     fov_h: 70.0

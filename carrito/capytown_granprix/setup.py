@@ -3,7 +3,7 @@ from glob import glob
 from setuptools import find_packages, setup
 
 paquete = 'capytown_granprix'
-nodos = ['piloto', 'vision_tag', 'vigilante', 'puente', 'grabador', 'carrito_simulado', 'odom_corrector']
+nodos = ['piloto', 'vision_tag', 'vigilante', 'puente', 'grabador', 'carrito_simulado', 'odom_corrector', 'cuadrado_tag']
 
 setup(
     name=paquete,

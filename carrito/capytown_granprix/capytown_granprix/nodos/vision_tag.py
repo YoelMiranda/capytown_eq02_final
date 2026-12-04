@@ -13,6 +13,7 @@ import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -22,6 +23,42 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 from ..nucleo.geometria import pose_en_dock
+
+
+class DetectorOpenCV:
+    """Respaldo sin pupil-apriltags: AprilTag 36h11 con cv2.aruco y pose con solvePnP.
+
+    Misma interfaz que se usa de pupil_apriltags.Detector (tag_id, corners, pose_R, pose_t, pose_err).
+    """
+
+    def __init__(self):
+        a = cv2.aruco
+        dic = a.getPredefinedDictionary(a.DICT_APRILTAG_36h11)
+        par = a.DetectorParameters() if hasattr(a, 'ArucoDetector') else a.DetectorParameters_create()
+        par.cornerRefinementMethod = a.CORNER_REFINE_SUBPIX
+        if hasattr(a, 'ArucoDetector'):                      # OpenCV >= 4.7
+            self._detectar = a.ArucoDetector(dic, par).detectMarkers
+        else:
+            self._detectar = lambda g: a.detectMarkers(g, dic, parameters=par)
+
+    def detect(self, gris, estimate_tag_pose=True, camera_params=None, tag_size=0.06):
+        esquinas, ids, _ = self._detectar(gris)
+        if ids is None:
+            return []
+        fx, fy, cx, cy = camera_params
+        K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], dtype=float)
+        h = tag_size / 2
+        # x a la derecha, y abajo, z hacia dentro del tag (igual que pupil-apriltags)
+        obj = np.array([[-h, -h, 0], [h, -h, 0], [h, h, 0], [-h, h, 0]], dtype=float)
+        salida = []
+        for c, i in zip(esquinas, np.asarray(ids).reshape(-1)):
+            pts = c.reshape(4, 2).astype(float)
+            ok, rvec, tvec = cv2.solvePnP(obj, pts, K, None, flags=cv2.SOLVEPNP_IPPE)
+            if ok:
+                rvec, tvec = cv2.solvePnPRefineLM(obj, pts, K, None, rvec, tvec)   # afina el ángulo
+                salida.append(SimpleNamespace(tag_id=int(i), corners=pts, pose_err=0.0,
+                                              pose_R=cv2.Rodrigues(rvec)[0], pose_t=tvec.reshape(3, 1)))
+        return salida
 
 
 class VisionTag(Node):
@@ -66,8 +103,12 @@ class VisionTag(Node):
         self.dir_video = os.path.join(g('evidencia_dir'), 'videos')
         self.grabar = bool(g('grabar'))
 
-        from pupil_apriltags import Detector
-        self.detector = Detector(families='tag36h11', nthreads=2, quad_decimate=1.0)
+        try:
+            from pupil_apriltags import Detector
+            self.detector = Detector(families='tag36h11', nthreads=2, quad_decimate=1.0)
+        except ImportError:
+            self.detector = DetectorOpenCV()
+            self.get_logger().warn(f'sin pupil_apriltags: uso OpenCV {cv2.__version__} (cv2.aruco)')
         cam = str(g('camara'))
         self.cap = cv2.VideoCapture(int(cam) if cam.isdigit() else cam,
                                     cv2.CAP_GSTREAMER if '!' in cam else cv2.CAP_ANY)

@@ -32,9 +32,9 @@ from tf2_ros import TransformBroadcaster
 from ..nucleo import mensajes as M
 from ..nucleo.calibracion import EstimadorEscalas
 from ..nucleo.cronometro import Cronometro
-from ..nucleo.geometria import (DOCKS, Pose2D, dentro_tolerancia, dock_a_mapa,
+from ..nucleo.geometria import (DOCKS, PIEZA_AL_SALIR, Pose2D, dentro_tolerancia, dock_a_mapa,
                                 envolver, siguiente)
-from ..nucleo.planificador import plan_acople, plan_tramo
+from ..nucleo.planificador import plan_tramo
 
 
 class Interrupcion(Exception):
@@ -78,6 +78,9 @@ class Piloto(Node):
         P('t_medir', 1.5)
         P('permitir_sin_turno', False)
         P('odom_topic', '/odom')
+        P('alcance_tag', 1.2)
+        P('dist_tag_dock', 0.40)
+        P('estacion_ficticia', False)   # True = solo práctica: no espera a los brazos
         g = lambda n: self.get_parameter(n).value
         self.equipo = int(g('equipo'))
         self.n_vueltas = int(g('vueltas'))
@@ -91,6 +94,9 @@ class Piloto(Node):
         self.muestras = int(g('muestras_tag'))
         self.t_medir = float(g('t_medir'))
         self.sin_turno = bool(g('permitir_sin_turno'))
+        self.alcance = float(g('alcance_tag'))
+        self.D = float(g('dist_tag_dock'))
+        self.ficticia = bool(g('estacion_ficticia'))
 
         self.lock = threading.Lock()
         self.odom = None            # Pose2D en el marco odom
@@ -264,6 +270,7 @@ class Piloto(Node):
         self._evento('intervencion', subtipo=subtipo, origen=origen, detalle=detalle)
 
     def _nota(self, texto):
+        self.get_logger().info(texto)
         self.bitacora.append({'t': time.time(), 'texto': texto})
 
     def _tick(self):
@@ -343,29 +350,59 @@ class Piloto(Node):
         th = self.odom.th
         return acum + envolver(th - prev)
 
-    def avanzar(self, dist_odom: float) -> float:
-        """Avanza dist_odom m (negativo = atrás) en línea recta según la odometría."""
+    def _tag_nuevo(self, estacion, desde):
+        """Última medición del tag de esa estación posterior a `desde`: (t, Pose2D) o None."""
+        with self.lock:
+            for t, e, p in reversed(self.mediciones):
+                if e == estacion and t > desde:
+                    return t, p
+        return None
+
+    def _al_tag(self, m: Pose2D):
+        """Vector carrito -> tag (adelante, izquierda). No depende del ruido del ángulo medido."""
+        c, s = math.cos(m.th), math.sin(m.th)
+        vx, vy = self.D - m.x, -m.y
+        return c * vx + s * vy, -s * vx + c * vy
+
+    def avanzar(self, dist_odom: float, destino=None) -> float:
+        """Avanza dist_odom m (negativo = atrás). Con `destino`, corrige rumbo y distancia
+        con el tag de esa estación cuando faltan menos de `alcance_tag` m."""
         if abs(dist_odom) < 0.003:
             return 0.0
-        p0 = self.odom
-        c, s = math.cos(p0.th), math.sin(p0.th)
-        limite = abs(dist_odom) / self.V * 2 + 5
+        sentido = math.copysign(1.0, dist_odom)
+        objetivo = abs(dist_odom)
+        prev, rumbo = self.odom, self.odom.th
+        hecho, uso_tag, t_visto = 0.0, False, time.time()
+        limite = objetivo / self.V * 2 + 8
         t_activo, v_prev = 0.0, 0.0
         while True:
             self._tick()
             p = self.odom
-            hecho = (p.x - p0.x) * c + (p.y - p0.y) * s
-            resto = dist_odom - hecho
-            if abs(resto) < 0.004 or (resto * dist_odom < 0):
+            hecho += (p.x - prev.x) * math.cos(prev.th) + (p.y - prev.y) * math.sin(prev.th) if sentido > 0 \
+                else -((p.x - prev.x) * math.cos(prev.th) + (p.y - prev.y) * math.sin(prev.th))
+            prev = p
+            nuevo = self._tag_nuevo(destino, t_visto) if destino is not None else None
+            if nuevo is not None:
+                t_visto, m = nuevo
+                adelante, izquierda = self._al_tag(m)
+                falta = adelante - self.D
+                if falta < self.alcance:
+                    r = p.th + math.atan2(izquierda, adelante) / self.est.ca
+                    rumbo = envolver(rumbo + 0.4 * envolver(r - rumbo))
+                    obj = hecho + falta / self.est.cd
+                    objetivo = obj if not uso_tag else 0.5 * (objetivo + obj)
+                    uso_tag = True
+            resto = objetivo - hecho
+            if resto < 0.005:
                 break
             if self._pausado():
                 v_prev = 0.0
                 time.sleep(0.05)
                 continue
-            v = math.copysign(min(self.V, max(0.03, 1.2 * abs(resto))), resto)
-            v = max(v_prev - 0.02, min(v_prev + 0.02, v))       # rampa ~0,4 m/s^2
-            w = max(-0.3, min(0.3, 2.0 * envolver(p0.th - p.th)))  # sostener el rumbo
-            self._mandar(v, w)
+            v = min(self.V, max(0.03, 1.2 * resto))
+            v = min(v, v_prev + 0.02)                                  # rampa de subida
+            w = max(-0.3, min(0.3, 2.0 * envolver(rumbo - p.th)))
+            self._mandar(sentido * v, w)
             v_prev = v
             time.sleep(0.05)
             t_activo += 0.05
@@ -374,8 +411,7 @@ class Piloto(Node):
                 raise Falla(f'el avance no terminó en {limite:.0f} s')
         self._parar()
         time.sleep(0.15)
-        p = self.odom
-        return (p.x - p0.x) * c + (p.y - p0.y) * s
+        return sentido * hecho
 
     # ------------------------------------------------------------ medición con el tag
     def medir(self, estacion: int, t_max=None):
@@ -408,6 +444,16 @@ class Piloto(Node):
                 return m
         return None
 
+    def reacercar(self, m: Pose2D, est: int, atras=0.25):
+        """Reintento de acople: retrocede hasta un punto detrás de la cruz y vuelve a entrar.
+        Usa giros pequeños (en vez de girar casi 90° para correrse unos centímetros)."""
+        vx, vy = -atras - m.x, -m.y              # del carrito al punto de retroceso
+        rumbo = math.atan2(-vy, -vx)             # mirando al lado contrario: se llega retrocediendo
+        self.girar(envolver(rumbo - m.th) / self.est.ca)
+        self.avanzar(-math.hypot(vx, vy))
+        self.girar(-rumbo / self.est.ca)
+        self.avanzar(atras, destino=est)
+
     # ------------------------------------------------------------ pit
     def hacer_pit(self, est: int, vuelta_n: int):
         t_llegada = time.time()
@@ -416,6 +462,8 @@ class Piloto(Node):
         m = self.medir_o_buscar(est)
         if m is None:
             raise Falla(f'E{est}: no se ve el tag del dock')
+        if math.hypot(m.x, m.y) > 0.30 or abs(m.th) > math.radians(30):
+            raise Falla(f'E{est}: lectura muy lejos de la cruz, no maniobro')
         medida = dock_a_mapa(est, m)
         antes = m
         if self.ultimo_tramo is not None:
@@ -429,6 +477,8 @@ class Piloto(Node):
             self._nota(f'E{est}: escalas cd {reg["cd"]:.3f} · ca {reg["ca"]:.3f}')
         self.reset_pose(medida)
 
+        self._nota(f'E{est}: dx {m.x * 100:+.1f} cm  dy {m.y * 100:+.1f} cm  ángulo {math.degrees(m.th):+.1f}')
+
         reintentos = 0
         while not dentro_tolerancia(m, self.tol_pos, self.tol_ang):
             if reintentos >= self.max_reintentos:
@@ -438,17 +488,21 @@ class Piloto(Node):
             self.estaciones[est]['estado'] = 'reintento'
             self._evento('reintento', estacion=est, detalle='acople')
             self._nota(f'Reintento acople E{est} (auto)')
-            for tr in plan_acople(m):
-                self.girar(tr.giro / self.est.ca)
-                self.avanzar(tr.distancia / self.est.cd)
+            self.reacercar(m, est)
             m = self.medir_o_buscar(est)
             if m is None:
                 raise Falla(f'E{est}: perdí el tag durante el acople')
+            self._nota(f'E{est}: tras reintento dx {m.x * 100:+.1f} cm  dy {m.y * 100:+.1f} cm  '
+                       f'ángulo {math.degrees(m.th):+.1f}')
             self.reset_pose(dock_a_mapa(est, m))
 
         # solicitud a la estación
         ok_resultado = None
         intentos = 0
+        if self.ficticia:                # práctica sin brazos ni broker
+            self.estado, self.detalle = 'INTERCAMBIO', f'E{est} (ficticio)'
+            self._esperar(3.0)
+            ok_resultado = {'ok': True, 'pieza_dejo': PIEZA_AL_SALIR[est]}
         while ok_resultado is None:
             self.estado, self.detalle = 'ESPERANDO', f'E{est}'
             self.id_solicitud += 1
@@ -502,9 +556,11 @@ class Piloto(Node):
         self.estado, self.detalle = 'SALIENDO', f'→ E{destino}'
         inicio = self.creencia()          # recién reseteada con la medición del pit
         tramo = plan_tramo(inicio, DOCKS[destino])
-        giro_o = self.girar(tramo.giro / self.est.ca)
+        th0 = self.odom.th
+        self.girar(tramo.giro / self.est.ca)
         self.estado = 'NAVEGANDO'
-        dist_o = self.avanzar(tramo.distancia / self.est.cd)
+        dist_o = self.avanzar(tramo.distancia / self.est.cd, destino=destino)
+        giro_o = envolver(self.odom.th - th0)   # giro total: el del inicio más las correcciones
         self.ultimo_tramo = (inicio, dist_o, giro_o)
 
     # ------------------------------------------------------------ humano
@@ -534,6 +590,11 @@ class Piloto(Node):
         self.ultimo_tramo = None
         est = 1
         self._nota('Inicio de la tanda')
+        m = self.medir(est)              # si E1 está lejos, primero avanza hasta él
+        if m is not None:
+            falta = self._al_tag(m)[0] - self.D
+            if 0.25 < falta < 2.5:
+                self.avanzar(falta / self.est.cd, destino=est)
         while True:
             try:
                 vuelta_n = self.cron.actual.numero
@@ -625,7 +686,8 @@ class Piloto(Node):
 
 
 def main():
-    rclpy.init()
+    from rclpy.signals import SignalHandlerOptions
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)  # Ctrl+C alcanza a parar
     nodo = Piloto()
     ejecutor = MultiThreadedExecutor(num_threads=3)
     ejecutor.add_node(nodo)
