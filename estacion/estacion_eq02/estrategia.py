@@ -88,13 +88,11 @@ class EstrategiaDeCambio:
         self._ir(float(x), float(y), float(z), math.radians(float(self.c.get('yaw_pinza_deg', 0.0))))
 
     def preparar(self):
-        """Mientras espera: queda sobre la cuna nominal para ganar tiempo en el pit."""
-        x, y, _ = cuna_en_brazo(0.0, 0.0, 0.0, self.e, self.c)
-        z = float(self.c.get('z_cuna_mm', 60)) + float(self.c.get('z_aproximacion_mm', 60))
+        """Mientras espera: queda a un lado, en el paso alto, fuera del camino del carrito."""
         if self.rol == 1 and bool(self.c.get('precargar_e1', True)):
             self._tomar_almacen()
             self.precargada = True
-        self._ir(x, y, z, math.radians(float(self.c.get('yaw_pinza_deg', 0.0))))
+        self.reposo()
 
     precargada = False
 
@@ -128,12 +126,15 @@ class EstrategiaDeCambio:
             z = float(self.c.get('z_cuna_mm', 60))
             trae = pieza_trae if pieza_trae is not None else PIEZA_RECIBE[self.rol]
             if self.rol in (2, 3, 4) and trae is not None:
+                self.reposo()                 # paso alto
                 self.tomar(x, y, z, yaw)
+                self.reposo()
                 self._dejar_recepcion()
                 recibida = trae
             if self.rol in (1, 2, 3):
                 if not self.precargada:
                     self._tomar_almacen()
+                    self.reposo()             # paso alto (si ya venía cargado, está ahí)
                 self.precargada = False
                 self.dejar(x, y, z, yaw)
             self.reposo()
