@@ -30,12 +30,16 @@ class CarritoSimulado(Node):
         P('ruido_tag', 0.004)
         P('ruido_tag_deg', 0.4)
         P('semilla', 7)
+        P('inicio', [0.0, 0.0, 0.0])        # error inicial (dx, dy, dth°) respecto a la cruz de E1
         g = lambda n: self.get_parameter(n).value
         random.seed(int(g('semilla')))
         self.sd, self.sa = float(g('escala_dist_real')), float(g('escala_giro_real'))
         self.rv, self.rw = float(g('ruido_v')), float(g('ruido_w'))
         self.rt, self.rta = float(g('ruido_tag')), math.radians(float(g('ruido_tag_deg')))
-        self.real = Pose2D(DOCKS[1][0] + 0.01, DOCKS[1][1] - 0.01, RUMBO_LLEGADA[1] + math.radians(1.5))
+        ini = [float(v) for v in g('inicio')]
+        # marco de E1: x del dock = -y del mapa, y del dock = +x del mapa
+        self.real = Pose2D(DOCKS[1][0] + ini[1], DOCKS[1][1] - ini[0],
+                           RUMBO_LLEGADA[1] + math.radians(ini[2]))
         self.odo = Pose2D(0.0, 0.0, 0.0)
         self.cmd = Twist()
         self.dt = 0.02
@@ -74,13 +78,21 @@ class CarritoSimulado(Node):
     def _medir(self):
         for n in DOCKS:
             en_dock = mapa_a_dock(n, self.real)
-            if math.hypot(en_dock.x, en_dock.y) < 0.20 and abs(en_dock.th) < math.radians(35):
+            # cámara: el tag está a 0,40 m delante de la cruz; se ve si cae dentro del campo
+            # visual (±40°), a menos de 1,8 m y con el tag de frente (±60°)
+            c, s = math.cos(en_dock.th), math.sin(en_dock.th)
+            vx, vy = 0.40 - en_dock.x, -en_dock.y
+            adel, izq = c * vx + s * vy, -s * vx + c * vy
+            d = math.hypot(adel, izq)
+            if adel > 0.15 and d < 1.8 and abs(math.atan2(izq, adel)) < math.radians(40) \
+                    and abs(en_dock.th) < math.radians(60):
+                k = max(1.0, d / 0.4) ** 2          # el ruido crece con la distancia
                 msg = PoseStamped()
                 msg.header.stamp = self.get_clock().now().to_msg()
                 msg.header.frame_id = f'dock{n}'
-                msg.pose.position.x = en_dock.x + random.gauss(0, self.rt)
-                msg.pose.position.y = en_dock.y + random.gauss(0, self.rt)
-                th = en_dock.th + random.gauss(0, self.rta)
+                msg.pose.position.x = en_dock.x + random.gauss(0, self.rt * k)
+                msg.pose.position.y = en_dock.y + random.gauss(0, self.rt * k)
+                th = en_dock.th + random.gauss(0, self.rta * k)
                 msg.pose.orientation.z, msg.pose.orientation.w = math.sin(th / 2), math.cos(th / 2)
                 self.pub_med.publish(msg)
 

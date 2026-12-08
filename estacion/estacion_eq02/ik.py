@@ -157,6 +157,8 @@ def resolver(p_mm, yaw_ref, semillas, tol_pos_mm=2.0, tol_ori_deg=3.0, simetria_
             if ep <= tol_pos_mm and eo <= tol_ori_deg and ok_lim:
                 # costo: lo que más se mueve una articulación + castigo a muñeca "doblada" (j5)
                 costo = float(np.max(np.abs(q - q_ref))) + 0.5 * abs(float(q[4]))
+                if abs(float(q[5])) > math.radians(150):   # muñeca casi al tope: el servo no llega
+                    costo += 10.0
                 candidatos.append((costo, q, ep, eo, yaw))
                 break
     if not candidatos:

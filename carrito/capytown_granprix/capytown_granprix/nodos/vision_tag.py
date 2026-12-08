@@ -44,7 +44,12 @@ class DetectorOpenCV:
     def detect(self, gris, estimate_tag_pose=True, camera_params=None, tag_size=0.06):
         esquinas, ids, _ = self._detectar(gris)
         if ids is None:
-            return []
+            # tag lejano (< ~25 px): se busca en la imagen ampliada x2 y se vuelve a la escala real
+            grande = cv2.resize(gris, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+            esquinas, ids, _ = self._detectar(grande)
+            if ids is None:
+                return []
+            esquinas = [np.asarray(c, dtype=np.float32) / 2.0 for c in esquinas]
         fx, fy, cx, cy = camera_params
         K = np.array([[fx, 0, cx], [0, fy, cy], [0, 0, 1]], dtype=float)
         h = tag_size / 2
