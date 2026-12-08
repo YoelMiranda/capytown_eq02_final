@@ -1,0 +1,64 @@
+# Parámetros del carrito eq02. Lo que dice MEDIR se mide en el carrito real (ver PENDIENTES.md).
+/**:
+  ros__parameters:
+    equipo: 2
+
+piloto:
+  ros__parameters:
+    vueltas: 4
+    t_max_tanda: 720.0          # 12 min
+    v_lin: 0.10                 # m/s (máximo del reto 0,20)
+    v_ang: 0.50                 # rad/s (máximo del reto 0,8)
+    alpha: 0.35                 # paso del filtro de calibración
+    cd_inicial: 1.0             # poner aquí lo que salga de RC-0/RC-1 si ya lo conocen
+    ca_inicial: 1.0
+    tol_pos: 0.012               # m, acople válido
+    tol_ang_deg: 5.0
+    max_reintentos: 6
+    dy_objetivo: -0.020         # m, parar 2 cm hacia el brazo: la cuna queda a su alcance con margen
+    t_max_resultado: 30.0       # s esperando el resultado de la estación
+    muestras_tag: 5
+    t_medir: 1.5
+    permitir_sin_turno: true   # true solo para probar sin Race Control
+    odom_topic: /odom
+
+vision_tag:
+  ros__parameters:
+    camara: "0"                 # o un pipeline de GStreamer
+    ancho: 640
+    alto: 480
+    fps: 15
+    tamano_tag: 0.06            # MEDIR el cuadro negro impreso
+    fx: 352.0                     # MEDIR: calibración de cámara (0 = aproximar con fov_h)
+    fy: 471.0
+    cx: 0.0
+    cy: 0.0
+    fov_h: 70.0
+    distorsion: [0.0]
+    dist_tag_dock: 0.40         # cruz del dock al tag (D1 a 40 cm de la pared)
+    cam_x: 0.12                 # MEDIR: cámara delante del centro del carrito
+    cam_y: 0.0                  # MEDIR: cámara a la izquierda (+) del centro
+    signo_yaw: 1.0              # -1 si el ángulo sale al revés (prueba en PENDIENTES.md)
+    max_error_pose: 0.0001
+    puerto_video: 8081
+    grabar: true
+
+vigilante:
+  ros__parameters:
+    t_sin_broker: 1.5
+    exigir_broker: false
+
+puente:
+  ros__parameters:
+    broker: 172.32.1.130
+    puerto: 1883
+    usuario: ""                 # vacío = carrito02; la clave va en GRANPRIX_MQTT_CLAVE
+    puerto_http: 8080
+    puerto_video: 8081
+
+grabador:
+  ros__parameters:
+    odom_topic: /odom
+    imu_topic: /imu
+    bateria_topic: /battery     # MEDIR: `ros2 topic list` / `ros2 topic info /battery`
+    bateria_tipo: float32       # float32 | uint16_decivoltios | battery_state

@@ -12,9 +12,13 @@ piloto:
     alpha: 0.35                 # paso del filtro de calibración
     cd_inicial: 1.0             # poner aquí lo que salga de RC-0/RC-1 si ya lo conocen
     ca_inicial: 1.0
-    tol_pos: 0.04               # m, acople válido
-    tol_ang_deg: 6.0
-    max_reintentos: 2
+    tol_pos: 0.012              # m, acople: el brazo no llega a la cuna con |dy| > ~1.2 cm
+    tol_ang_deg: 5.0
+    max_reintentos: 6
+    dy_objetivo: -0.020         # m, parar 2 cm hacia el brazo (la cuna queda a su alcance con margen)
+    l_persecucion: 0.25         # m, punto de mira sobre el eje del dock al acercarse
+    max_intentos_estacion: 3
+    t_max_cambiando: 90.0
     t_max_resultado: 30.0       # s esperando el resultado de la estación
     muestras_tag: 5
     t_medir: 1.5
