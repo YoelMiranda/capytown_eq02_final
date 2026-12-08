@@ -1,10 +1,10 @@
 ﻿# CapyTown eq02 · GranPrix Delivery Semiautónomo
 
-Reto final de CapyTown · Robótica 2026-II · Universidad ESAN · sección S-003.
+Reto final de CapyTown · Robótica 2026-II · Universidad ESAN.
 
 | | |
 |---|---|
-| Integrantes | Yoel Miranda Trinidad, Aaron Cruzado, Joaquín Rodríguez, Simón Contreras |
+| Integrantes | |
 | Equipo | 02 |
 | IP del carrito | `192.168.50.102` |
 | Tablero de Pits | http://192.168.50.102:8080 (video en vivo en el puerto 8081) |
