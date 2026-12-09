@@ -20,6 +20,15 @@ Estado al cerrar el 7 de diciembre y lo que hay que hacer, en orden. Cada paso d
 
 Resultado real del 7 de diciembre: **pit de E1 completo en ~22 s**; en E2 el carro se acopló a < 0.5 cm, el brazo sacó A y tomó B, pero falló al ponerlo en la cuna (antes de estos arreglos). **Falta probar E2 con los cambios de la estación.**
 
+**Sospecha para revisar primero en E2:** `estaciones_E2.yaml` quedó, salvo `z_aproximacion_cuna_mm`,
+idéntico a `estaciones_E1.yaml` (mismos 4 puntos de `almacen_mm`, mismo `correccion_cuna_mm`,
+mismo `yaw_brazo_deg`). E1 y E2 son JetCobots distintos: es muy probable que el archivo de E2
+se haya copiado del de E1 como punto de partida y no se haya llegado a remedir en su propia
+mesa antes de salir del laboratorio. Esto explicaría por qué falló al poner el cubo en la cuna
+el 7 de diciembre. **Antes de dar por buena la estación E2: correr `medir_almacen.py` en su
+mesa real** (igual que con E1), no asumir que los números de hoy ya son de E2. Detalle y más
+hallazgos de una simulación sin hardware en `PENDIENTES.md` punto 0.
+
 ## 1. Antes de encender nada (5 min)
 
 1. **Respaldo de la SD del Pi5.** Se está corrompiendo (ext4 `Structure needs cleaning`, `ros2` y `/usr/bin/rm` dañados). Si pueden, cambien la tarjeta. Mínimo: `scp` de `~/respaldo` y de `/root` del contenedor a una laptop.
@@ -102,6 +111,8 @@ Lo urgente: **`estaciones_E2.yaml` tiene los puntos de almacén, recepción y `c
 | `herramientas/estacion/reiniciar_est2.sh`, `broker_eq02.py` | Reinicio seguro de E2; broker MQTT del equipo |
 | `herramientas/vision/barrido.py`, `calib.py`, `captura_handeye.py` | Fotos de la mesa desde la muñeca con la pose de la brida |
 | `estacion/config/estaciones_E1.yaml`, `estaciones_E2.yaml` | Configuración real de cada brazo (en las Jetson se llama `estaciones_este_brazo.yaml`) |
+| `estacion/config/estaciones_E3.yaml`, `estaciones_E4.yaml` (8 dic) | Mismo formato, todavía SIN MEDIR (placeholder del template, con `z_cuna_mm` ya bajado 20 mm por lo que dice la simulación) — sobrescribir el jueves con `medir_almacen.py` |
+| `herramientas/simular_carrera_integrada.py` (8 dic) | Simula una tanda completa (IK, estrategia y servicio reales, sin ROS ni mesa) para encontrar errores de lógica y comparar mitigaciones antes de gastar tiempo de laboratorio. Ver `PENDIENTES.md` punto 0 |
 
 ## 7. Problemas conocidos
 

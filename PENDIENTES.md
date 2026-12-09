@@ -2,6 +2,40 @@
 
 El código está completo y probado sin hardware (`pytest`: núcleo del carrito, contrato, estación y herramientas). Lo que sigue solo se puede hacer con el carrito, los brazos y la mesa reales. Están en orden.
 
+## 0. Antes de nada (8 dic, sin hardware): 3 cosas que hay que saber para el jueves
+
+`herramientas/simular_carrera_integrada.py` corre la estrategia de cambio, la IK y el servicio
+real de las 4 estaciones (brazo simulado, sin ROS ni mesa) para encontrar esto SIN gastar
+tiempo de laboratorio. No reemplaza probar con el brazo real — solo evita llegar a depurar
+código el jueves en vez de medir.
+
+- [ ] **`estaciones_E2.yaml` probablemente no tiene las medidas de E2.** Es byte a byte igual
+  a `estaciones_E1.yaml` (mismo `correccion_cuna_mm`, mismos 4 puntos de `almacen_mm`, mismo
+  `yaw_brazo_deg`/`yaw_pinza_deg`/`yaw_almacen_deg`) salvo `z_aproximacion_cuna_mm` (6→20, el
+  único cambio que sí se documentó en `INSTRUCCIONES_JUEVES.md`). E1 y E2 son JetCobots
+  distintos en IPs distintas (`172.32.1.15` vs `.130`): que coincidan a la décima de mm en 4
+  puntos de almacén no es posible por casualidad. Lee como si el 7 de dic se haya copiado el
+  archivo de E1 como punto de partida para E2 y no se haya llegado a remedir antes de salir del
+  laboratorio (coincide con que el propio `INSTRUCCIONES_JUEVES.md` dice "falta probar E2 con
+  los cambios de la estación"). **Antes de confiar en E2: correr `medir_almacen.py` en su mesa
+  real** (igual que se hizo para E1) y no asumir que lo que hay ahí ya es de E2.
+- [ ] **El "alcance en los extremos" (punto 3 de abajo) no es un caso raro: con las medidas
+  reales de E1/E2, la IK falla con el carrito en cualquier pose dentro de la tolerancia normal
+  de acople (±4 cm, ±6°) en ~40-50% de los casos**, casi todos con el carrito corrido hacia
+  `+dy`. De las 3 mitigaciones que ya estaban anotadas aquí, **no son equivalentes**:
+  - mover la cuna de 11 a 9 cm (la que parece más obvia) **empeora** el alcance en E1 (45%→80%)
+    y en E2 (40%→70%); no conviene tocar la ménsula con esta expectativa.
+  - achicar `tol_pos` del carrito a 3 cm ayuda en E1/E3/E4 pero no cambia nada en E2.
+  - **bajar `z_cuna_mm` ~20 mm es lo único que ayudó de forma consistente en las 4 estaciones**
+    (fallo bajó a 0-20%). Ya se aplicó como punto de partida en `estaciones_E3.yaml` y
+    `estaciones_E4.yaml` (225→205 mm) — de todos modos hay que medir y ajustar en la mesa.
+  - combinar mitigaciones no suma: `tol_pos 3cm + cuna 9cm` salió peor que cualquiera de las
+    dos solas (hasta 95% de fallo en E2). No asumir que "más correcciones = mejor".
+- [ ] **El tiempo de cambio del brazo puede estar pasado del presupuesto de 10 s del punto 3.3**
+  en una tanda simulada completa: E1 ~4 s, E4 ~7 s, pero E2 ~9 s (máximo 22 s) y E3 ~15 s
+  (máximo 21 s) de promedio. Antes de medir, probar subiendo `velocidad` (ahora 30 de 100 en
+  todas las estaciones) y confirmar con el brazo real si el presupuesto de 10 s se cumple.
+
 ## 1. Hardware (primero: es lo que más tarda)
 
 - [ ] **Ménsula y cuna.** Ménsula lateral derecha de 8 × 8 cm con cuna cónica para cubos de 25 mm, con la cuna a 11 cm del centro del carrito. Medir la altura de la cuna (entre 9 y 12 cm) y escribirla en el `README.md`. Altura total del carrito ≤ 12,5 cm.
@@ -29,7 +63,7 @@ El código está completo y probado sin hardware (`pytest`: núcleo del carrito,
   - `z_cuna_mm`: z de la brida para agarrar el cubo en la cuna (con el carrito en la cruz).
   - `almacen_mm` y `recepcion_mm`: las 4 ranuras de cada bandeja.
   - `yaw_pinza_deg` si la pinza no muerde el cubo de frente.
-- [ ] **Alcance en los extremos.** Con la IK, el punto más cercano (carrito 4 cm hacia el brazo, cuna a 140 mm) no sale a `z_cuna_mm = 60`. Probar con el brazo real. Si no llega: bajar `z_cuna_mm`, mover la cuna de 11 a 9 cm (lo prevé el reto) o achicar `tol_pos` del carrito a 3 cm.
+- [ ] **Alcance en los extremos.** Con la IK, el punto más cercano (carrito 4 cm hacia el brazo, cuna a 140 mm) no sale a `z_cuna_mm = 60`. Probar con el brazo real. Ver punto 0 arriba: de las 3 mitigaciones (bajar `z_cuna_mm`, mover la cuna a 9 cm, achicar `tol_pos` a 3 cm), la simulación dice que mover la cuna a 9 cm empeora el problema en E1/E2 — empezar por bajar `z_cuna_mm`.
 - [ ] Medir cuánto tarda un cambio completo. El pit tiene que durar ≤ 10 s desde que el carrito frena hasta que arranca. Si no alcanza, subir `velocidad` y bajar `t_pinza_s`. E1 ya deja el cubo listo sobre la cuna mientras espera.
 
 ## 4. Integración y día de carrera
