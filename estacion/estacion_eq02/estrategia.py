@@ -48,6 +48,7 @@ class EstrategiaDeCambio:
         self.parada = parada or threading.Event()
         self.i_almacen = 0
         self.i_recepcion = 0
+        self.con_cubo = False   # True mientras la pinza sostiene un cubo (se cerró y no se abrió)
         self.vel = int(self.c.get('velocidad', 40))
 
     # ------------------------------------------------------------ primitivas
@@ -86,11 +87,15 @@ class EstrategiaDeCambio:
         return float(self.c.get('z_aproximacion_cuna_mm', self.c.get('z_aproximacion_mm', 60)))
 
     def tomar(self, x, y, z, yaw, za_mm=None):
+        if self.con_cubo:
+            # abrir la pinza ahora soltaría ese cubo donde esté el brazo (fuera de la bandeja)
+            raise ErrorBrazo('el brazo todavía sostiene un cubo: hay que retirarlo a mano y reiniciar')
         za = z + float(self.c.get('z_aproximacion_mm', 60) if za_mm is None else za_mm)
         self._pinza(self.c.get('pinza_abierta', 100))
         self._ir(x, y, za, yaw)
         self._ir(x, y, z, yaw)
         self._pinza(self.c.get('pinza_cerrada', 25))
+        self.con_cubo = True
         self._ir(x, y, za, yaw)
 
     def dejar(self, x, y, z, yaw, za_mm=None):
@@ -98,6 +103,7 @@ class EstrategiaDeCambio:
         self._ir(x, y, za, yaw)
         self._ir(x, y, z + float(self.c.get('holgura_soltar_mm', 5)), yaw)
         self._pinza(self.c.get('pinza_abierta', 100))
+        self.con_cubo = False
         self._ir(x, y, za, yaw)
 
     def reposo(self):
@@ -130,8 +136,23 @@ class EstrategiaDeCambio:
         self.i_recepcion += 1
 
     def reiniciar(self, i_almacen=0, i_recepcion=0):
+        """Reinicio manual: se asume que una persona dejó las bandejas y la pinza en orden."""
         self.i_almacen, self.i_recepcion = i_almacen, i_recepcion
         self.precargada = False
+        self.con_cubo = False
+
+    def _verificar_alcance_cuna(self, x, y, z, yaw):
+        """Antes de mover nada: ¿la IK llega a los puntos de la cuna con esta pose del carrito?
+        Si no llega, se avisa sin tocar cubos para que el carrito se reacomode y vuelva a pedir.
+        (El mensaje evita las palabras que el piloto trata como falla definitiva.)"""
+        q_act = self.brazo.leer_angulos()
+        if q_act is None:
+            raise ErrorBrazo('el brazo no responde')
+        alturas = {z, z + self._za_cuna(), z + float(self.c.get('holgura_soltar_mm', 5))}
+        for h in sorted(alturas):
+            if not ik.resolver((x, y, h), yaw, [q_act])['ok']:
+                raise ErrorBrazo(f'cuna fuera de alcance de la IK en ({x:.0f}, {y:.0f}, {h:.0f}) mm: '
+                                 f'reacomoden el carrito hacia la estación')
 
     # ------------------------------------------------------------ cambio
     def cambiar(self, pose: PoseDock, pieza_trae: str | None) -> ResultadoCambio:
@@ -142,6 +163,7 @@ class EstrategiaDeCambio:
             yaw = yaw_cubo + math.radians(float(self.c.get('yaw_pinza_deg', 0.0)))
             z = float(self.c.get('z_cuna_mm', 60))
             trae = pieza_trae if pieza_trae is not None else PIEZA_RECIBE[self.rol]
+            self._verificar_alcance_cuna(x, y, z, yaw)
             if self.rol in (2, 3, 4) and trae is not None:
                 self.reposo()                 # paso alto
                 self.tomar(x, y, z, yaw, self._za_cuna())
@@ -152,10 +174,12 @@ class EstrategiaDeCambio:
                 if not self.precargada:
                     self._tomar_almacen()
                     self.reposo()             # paso alto (si ya venía cargado, está ahí)
-                self.precargada = False
                 self.dejar(x, y, z, yaw, self._za_cuna())
+                self.precargada = False
             self.reposo()
             return ResultadoCambio(True, PIEZA_ENTREGA[self.rol], round(time.time() - t0, 2), None, recibida)
         except Exception as e:   # el servicio publica el error; nunca se cae
-            self.precargada = False
+            # E1 precargada que no llegó a soltar: el cubo A sigue en la pinza y se usa en el
+            # próximo intento (antes se abría la pinza en el aire y se perdía un cubo)
+            self.precargada = self.rol == 1 and self.precargada and self.con_cubo
             return ResultadoCambio(False, None, round(time.time() - t0, 2), str(e), recibida)

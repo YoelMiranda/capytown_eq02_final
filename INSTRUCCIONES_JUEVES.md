@@ -78,17 +78,46 @@ docker exec -it ros2_dev bash
 4. Si E2 falla con `no llegó a (…) · obj [...] real [...]`: comparen los dos vectores. La articulación que difiere más de 2.5° es la culpable. Si es J6, ya se tolera hasta 12°.
 5. `estop`: `ros2 topic pub --once /granprix/orden std_msgs/msg/String "{data: estop}"`. Para seguir tras una FALLA: `"{data: reset}"` (retoma en la estación cuyo tag ve).
 
-## 5. Medir las posiciones de los cubos con la cámara del JetCobot (pendiente)
+## 5. Medir E2, E3 y E4 (cada brazo, ~20 min)
 
-Lo urgente: **`estaciones_E2.yaml` tiene los puntos de almacén, recepción y `correccion_cuna` copiados de E1.** Por eso E2 no toma los B de donde están. Opciones:
+Las tres configuraciones del repo son plantillas (`sin_medir: true`): el programa no mueve el brazo
+real con ellas. **E2 primero: traer el yaml que de verdad usa la Jetson** y compararlo:
 
-- **Rápido (15 min por brazo, recomendado para el jueves):** `python3 ~/eq02/medir_almacen.py`, adaptado a E2 y E4. Se sostiene el brazo, se pone la pinza alrededor de cada cubo y se pulsa Enter. Así se midió E1, y funciona.
-- **Con cámara (lo que pediste):** necesita calibrar la cámara de la muñeca.
-  1. Imprimir un tablero de ajedrez (9×6, cuadros de 20 mm) y pegarlo plano en la mesa.
-  2. Con la estación detenida, correr `herramientas/vision/captura_handeye.py` apuntando al tablero, desde unas 15 poses.
-  3. Con eso se calculan intrínsecos y la pose cámara→brida (`cv2.calibrateCamera` + `cv2.calibrateHandEye`). Después cada cubo o marca se mide desde una foto alta: rayo de la cámara cortado con el plano de la mesa.
-  
-  Ya están los barridos de E1 y E2 (`evidencia/vision_20261207/`, con la pose de la brida en `poses.json`), listos para cuando exista la calibración. El intento del 7 de diciembre con el AprilTag de un cubo falló: el centrado perdía el tag.
+```bash
+scp jetson@172.32.1.130:~/eq02/hoy/estacion/config/estaciones_este_brazo.yaml estacion/config/E2_jetson.yaml
+diff estacion/config/estaciones_E1.yaml estacion/config/E2_jetson.yaml   # ¿son distintos de verdad?
+```
+
+En la Jetson de cada estación, con el programa de estación **detenido** y dentro de `estacion/`
+(si el repo no está ahí, copien `herramientas/medir_almacen.py`, `calibrar_cuna.py` y
+`probar_almacen.py` a la carpeta que contiene `estacion/`):
+
+```bash
+N=3                                         # 2, 3 o 4
+cp -n config/estaciones_E$N.yaml config/estaciones_este_brazo.yaml   # -n: no pisa uno ya medido
+# 1) cuna: carrito con la cuna y un cubo, en 2-3 poses (cruz, +5 cm y -5 cm sobre el eje del dock).
+#    Para cada pose escriban lo que da `ros2 topic echo /pit/medicion` (dx dy en m, dth en °).
+python3 ../herramientas/calibrar_cuna.py --rol $N
+# 2) bandejas (E2 y E3: almacén y recepción; E4: solo recepción; --caja si es una caja)
+python3 ../herramientas/medir_almacen.py --rol $N --bandeja almacen      # no en E4
+python3 ../herramientas/medir_almacen.py --rol $N --bandeja recepcion
+# 3) revisar el yaml, BORRAR la línea `sin_medir: true` y probar
+python3 ../herramientas/probar_almacen.py --rol $N --bandeja almacen
+python3 -m estacion_eq02 --rol $N --brazo real --puerto-serie /dev/ttyUSB0 --probar
+```
+
+Qué mirar:
+- `calibrar_cuna.py` imprime `residuo_mm` (debería ser < 10 mm) y `escala` (~1,0). Si no, la pose
+  que escribieron no era la del carrito en ese momento: repitan.
+- Para comparar, E1 quedó con `yaw_brazo_deg −16,9`, `correccion_cuna_mm [−14,6, 52,3]`,
+  `z_cuna_mm 203,8`. Otra mesa puede dar otros valores, pero si salen 30 cm distintos algo está mal.
+- `medir_almacen.py` avisa si las alturas de las ranuras varían > 8 mm (en E1 varían 14 mm: vale
+  la pena repasar las ranuras 3 y 4 con `probar_almacen.py`).
+- Al terminar, copien `config/estaciones_este_brazo.yaml` al repo como `estaciones_E$N.yaml` y hagan commit.
+  El programa de estación usa `estaciones_este_brazo.yaml` por defecto si existe (ya no hace falta `--config`).
+
+**Con cámara (opcional, después):** calibración mano-ojo con tablero 9×6 y `herramientas/vision/`;
+los barridos de E1 y E2 están en `evidencia/vision_20261207/`.
 
 ## 6. Herramientas que se subieron
 
@@ -101,7 +130,10 @@ Lo urgente: **`estaciones_E2.yaml` tiene los puntos de almacén, recepción y `c
 | `herramientas/carrito/sitecustomize.py` | Ignora metadatos de Python ilegibles (SD corrupta) |
 | `herramientas/estacion/reiniciar_est2.sh`, `broker_eq02.py` | Reinicio seguro de E2; broker MQTT del equipo |
 | `herramientas/vision/barrido.py`, `calib.py`, `captura_handeye.py` | Fotos de la mesa desde la muñeca con la pose de la brida |
-| `estacion/config/estaciones_E1.yaml`, `estaciones_E2.yaml` | Configuración real de cada brazo (en las Jetson se llama `estaciones_este_brazo.yaml`) |
+| `estacion/config/estaciones_E1.yaml` … `estaciones_E4.yaml` | Configuración de cada brazo (en las Jetson se llama `estaciones_este_brazo.yaml`). Solo E1 está medida; E2–E4 dicen `sin_medir: true` |
+| `herramientas/calibrar_cuna.py` (9 dic) | Calcula `yaw_brazo_deg`, `correccion_cuna_mm`, `z_cuna_mm` y `yaw_pinza_deg` midiendo la cuna en 2–3 poses del carrito |
+| `herramientas/medir_almacen.py` (9 dic) | Mide almacén o recepción de cualquier estación (`--rol`, `--bandeja`, `--caja`) |
+| `herramientas/simular_carrera_integrada.py` | Simula las 4 estaciones sin hardware con la ventana de acople real del carrito |
 
 ## 7. Problemas conocidos
 
