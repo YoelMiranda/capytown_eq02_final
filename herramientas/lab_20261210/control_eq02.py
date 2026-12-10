@@ -23,7 +23,7 @@ def anota(t):
 
 def ssh(ask, destino, cmd, t=120):
     s = AQUI.replace('\\', '/')
-    linea = (f"SSH_ASKPASS='{s}/{ask}' SSH_ASKPASS_REQUIRE=force DISPLAY=:0 timeout {t} "
+    linea = (f"export PATH=/usr/bin:$PATH; SSH_ASKPASS='{s}/{ask}' SSH_ASKPASS_REQUIRE=force DISPLAY=:0 timeout {t} "
              f"ssh -o ConnectTimeout=20 -o StrictHostKeyChecking=accept-new {destino} \"$0\" </dev/null")
     for intento in range(2):
         r = subprocess.run([BASH, '-c', linea, cmd], capture_output=True, text=True,
@@ -38,10 +38,13 @@ def preparar(est):
         return anota('ya hay una preparación en curso')
     try:
         anota(f'Preparando recorrido desde E{est}: reinicio las 4 estaciones y el carro…')
-        hilos = []
+        hilos, malas = [], []
         for ip, rol, base, brk in ESTACIONES:
             def f(ip=ip, rol=rol, base=base, brk=brk):
-                anota(f'E{rol}: ' + ssh('askj.sh', f'jetson@{ip}', f'bash /home/jetson/eq02/lanzar.sh {rol} {base} {brk} 2>&1 | tail -1'))
+                r = ssh('askj.sh', f'jetson@{ip}', f'bash /home/jetson/eq02/lanzar.sh {rol} {base} {brk} 2>&1 | tail -1')
+                anota(f'E{rol}: ' + r)
+                if 'lanzada' not in r:
+                    malas.append(f'E{rol}')
             hilos.append(threading.Thread(target=f)); hilos[-1].start()
         for h in hilos:
             h.join()
@@ -50,6 +53,8 @@ def preparar(est):
         r = ssh('ask8.sh', f'pi@{CARRO}', "docker exec ros2_dev bash -c '/root/run.sh >/dev/null 2>&1; sleep 6"
                 + extra + "; echo procesos: $(pgrep -f \"[c]apytown_granprix/lib\" | wc -l)'", 150)
         anota('Carro: ' + r.replace('\n', ' '))
+        if malas or not any(f'procesos: {n}' in r for n in range(6, 12)):
+            return anota('NO QUEDÓ LISTO: revisa ' + (', '.join(malas) or 'el carro') + ' y vuelve a pulsar Preparar.')
         anota(f'LISTO. Coloca el carro frente a E{est} y pulsa «Iniciar».')
     finally:
         ocupado.release()
