@@ -41,7 +41,7 @@ def preparar(est):
         hilos = []
         for ip, rol, base, brk in ESTACIONES:
             def f(ip=ip, rol=rol, base=base, brk=brk):
-                anota(f'E{rol}: ' + ssh('askj.sh', f'jetson@{ip}', f'bash /tmp/lanzar.sh {rol} {base} {brk} 2>&1 | tail -1'))
+                anota(f'E{rol}: ' + ssh('askj.sh', f'jetson@{ip}', f'bash /home/jetson/eq02/lanzar.sh {rol} {base} {brk} 2>&1 | tail -1'))
             hilos.append(threading.Thread(target=f)); hilos[-1].start()
         for h in hilos:
             h.join()
