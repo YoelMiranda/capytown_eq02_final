@@ -12,3 +12,6 @@ evidencia/**/bags/
 # configuración medida de cada Jetson (se copia a mano a estaciones_E<n>.yaml para versionarla)
 estacion/config/estaciones_este_brazo.yaml
 estacion/config/*.antes_*
+
+# askpass con claves de SSH: nunca al repo
+herramientas/**/ask*.sh

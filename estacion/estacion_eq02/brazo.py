@@ -21,8 +21,9 @@ class _Base:
     def __init__(self):
         self.lock = threading.RLock()
 
-    def esperar_llegada(self, q_obj, tol_deg=2.0, timeout=8.0, al_leer=None, parada=None):
-        """Espera hasta que todas las articulaciones estén a menos de tol_deg del objetivo."""
+    def esperar_llegada(self, q_obj, tol_deg=2.0, timeout=8.0, al_leer=None, parada=None, tol6_deg=None):
+        """Espera hasta que todas las articulaciones estén a menos de tol_deg del objetivo
+        (J6 puede quedar a tol6_deg: la muñeca a veces se queda corta y no afecta la posición)."""
         t0 = time.time()
         q = None
         while time.time() - t0 < timeout:
@@ -33,7 +34,9 @@ class _Base:
             if q is not None:
                 if al_leer:
                     al_leer(q)
-                if max(abs(a - b) for a, b in zip(q, q_obj)) <= math.radians(tol_deg):
+                err = [abs(a - b) for a, b in zip(q, q_obj)]
+                if max(err[:5]) <= math.radians(tol_deg) and \
+                        err[5] <= math.radians(tol_deg if tol6_deg is None else max(tol_deg, tol6_deg)):
                     return True, q
             time.sleep(0.05)
         return False, q
@@ -127,9 +130,9 @@ class BrazoSimulado(_Base):
             import random
             self.q_obj = [v + random.uniform(-self.ruido, self.ruido) for v in q]
 
-    def esperar_llegada(self, q_obj, tol_deg=2.0, timeout=8.0, al_leer=None, parada=None):
+    def esperar_llegada(self, q_obj, tol_deg=2.0, timeout=8.0, al_leer=None, parada=None, tol6_deg=None):
         return super().esperar_llegada(q_obj, max(tol_deg, math.degrees(self.ruido) + 0.5),
-                                       timeout, al_leer, parada)
+                                       timeout, al_leer, parada, tol6_deg)
 
     def pinza(self, valor, velocidad=None):
         time.sleep(0.05)

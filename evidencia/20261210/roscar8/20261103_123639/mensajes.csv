@@ -1,0 +1,5 @@
+t,direccion,topico,contenido
+1793709401.7492,in,granprix/estacion/1/estado,"{""v"": 1, ""ts"": 1796906322.0111759, ""estado"": ""OFFLINE""}"
+1793709401.7495677,in,granprix/estacion/2/estado,"{""v"": 1, ""ts"": 1796906349.9192674, ""estado"": ""OFFLINE""}"
+1793709401.7498217,in,granprix/estacion/3/estado,"{""v"": 1, ""ts"": 1796914294.981928, ""estado"": ""OFFLINE""}"
+1793709401.7500274,in,granprix/estacion/4/estado,"{""v"": 1, ""ts"": 1796908478.2868226, ""estado"": ""OFFLINE""}"

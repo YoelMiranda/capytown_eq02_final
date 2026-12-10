@@ -16,6 +16,9 @@ piloto:
     tol_ang_deg: 5.0
     max_reintentos: 6
     dy_objetivo: -0.020         # m, parar 2 cm hacia el brazo: la cuna queda a su alcance con margen
+    dy_min: -0.035              # m, ventana del primer acople: más cerca del brazo siempre alcanza
+    dy_max: 0.005               # m, más allá el brazo de E2 ya no llega a la cuna
+    tol_dx: 0.015               # m, |dx| aceptado (con dy_min cabe en los 4 cm de la estación)
     t_max_resultado: 30.0       # s esperando el resultado de la estación
     muestras_tag: 5
     t_medir: 1.5

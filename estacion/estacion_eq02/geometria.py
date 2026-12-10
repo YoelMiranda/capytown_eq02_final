@@ -31,7 +31,14 @@ def dock_a_brazo(x: float, y: float, brazo_en_dock=(0.0, -0.29), yaw_brazo_deg: 
 
 
 def cuna_en_brazo(dx, dy, dth_deg, cfg_est: dict, cfg_comun: dict) -> tuple[float, float, float]:
-    """(x_mm, y_mm, yaw_cubo_rad) de la cuna en el marco del brazo para esa pose del carrito."""
+    """(x_mm, y_mm, yaw_cubo_rad) de la cuna en el marco del brazo para esa pose del carrito.
+
+    signo_dy (estación o común, por defecto 1): -1 si el carrito mide dy y dth con el signo
+    contrario al de este modelo. Medido el 10/12: con dy más negativo el carrito queda más LEJOS
+    del brazo, al revés de lo que supone brazo_en_dock = (0, -0.29).
+    """
+    s = float(cfg_est.get('signo_dy', cfg_comun.get('signo_dy', 1.0)))
+    dy, dth_deg = s * dy, s * dth_deg
     cx, cy, th = cuna_en_dock(dx, dy, dth_deg, tuple(cfg_comun.get('cuna_en_carrito', (0.0, -0.11))))
     yaw_b = float(cfg_est.get('yaw_brazo_deg', 90.0))
     x, y = dock_a_brazo(cx, cy, tuple(cfg_est.get('brazo_en_dock', (0.0, -0.29))), yaw_b)
