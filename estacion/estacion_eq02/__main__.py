@@ -31,6 +31,16 @@ def rol_por_ip() -> int | None:
     return ultimo - 20 if 21 <= ultimo <= 24 else None
 
 
+CONFIG_DIR = Path(__file__).resolve().parents[1] / 'config'
+
+
+def config_por_defecto() -> Path:
+    """En cada Jetson la configuración medida de ESE brazo se llama estaciones_este_brazo.yaml
+    (no se versiona: ver .gitignore). Si no existe, se usa la plantilla genérica."""
+    propia = CONFIG_DIR / 'estaciones_este_brazo.yaml'
+    return propia if propia.exists() else CONFIG_DIR / 'estaciones.yaml'
+
+
 def cargar_config(ruta: Path) -> dict:
     return yaml.safe_load(ruta.read_text(encoding='utf-8'))
 
@@ -38,7 +48,8 @@ def cargar_config(ruta: Path) -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='estacion_eq02')
     ap.add_argument('--rol', default='auto', help='1, 2, 3, 4 o auto (por IP)')
-    ap.add_argument('--config', default=str(Path(__file__).resolve().parents[1] / 'config' / 'estaciones.yaml'))
+    ap.add_argument('--config', default=None,
+                    help='por defecto config/estaciones_este_brazo.yaml si existe, si no config/estaciones.yaml')
     ap.add_argument('--broker', default='192.168.50.10')
     ap.add_argument('--puerto', type=int, default=1883)
     ap.add_argument('--usuario', default='', help='por defecto estacionN')
@@ -47,13 +58,21 @@ def main(argv=None):
     ap.add_argument('--turno', choices=['auto', 'abierto'], default='auto',
                     help='abierto = acepta a cualquier equipo (solo para pruebas)')
     ap.add_argument('--probar', action='store_true', help='hace un cambio con pose (0,0,0) y sale')
+    ap.add_argument('--forzar', action='store_true',
+                    help='mueve el brazo real aunque la configuración diga sin_medir: true')
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 
     rol = rol_por_ip() if a.rol == 'auto' else int(a.rol)
     if rol not in (1, 2, 3, 4):
         sys.exit('no pude saber el rol: usen --rol 1..4')
-    cfg = cargar_config(Path(a.config))
+    ruta = Path(a.config) if a.config else config_por_defecto()
+    cfg = cargar_config(ruta)
+    logging.info('configuración: %s', ruta)
+    if cfg.get('sin_medir') and a.brazo == 'real' and not a.forzar:
+        sys.exit(f'{ruta.name} dice sin_medir: true (son valores de otra mesa). Midan este brazo con '
+                 f'herramientas/medir_almacen.py y herramientas/calibrar_cuna.py, borren la línea '
+                 f'sin_medir y vuelvan a arrancar (o usen --forzar bajo su responsabilidad).')
     comun, est_cfg = cfg['comun'], cfg['estaciones'][rol]
 
     if a.brazo == 'real':

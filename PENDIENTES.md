@@ -2,6 +2,32 @@
 
 El código está completo y probado sin hardware (`pytest`: núcleo del carrito, contrato, estación y herramientas). Lo que sigue solo se puede hacer con el carrito, los brazos y la mesa reales. Están en orden.
 
+## 0. Revisión del 9 de diciembre (sin hardware)
+
+- **Bug corregido en E1 (precarga).** Si la IK no llegaba a la cuna, el reintento abría la pinza
+  en reposo con el cubo A en la mano (cubo al suelo) y sacaba otro del almacén. Ahora la estación
+  revisa con la IK los puntos de la cuna **antes de mover nada**; si no llega, responde «cuna fuera
+  de alcance… reacomoden el carrito» (el piloto lo trata como reintento, no como FALLA) y conserva
+  el cubo precargado. Además nunca abre la pinza para tomar si ya sostiene un cubo.
+- **Alcance real de E1.** Con `estaciones_E1.yaml`, la cuna se alcanza en toda la ventana de
+  acople del carrito (`dy_objetivo −2 cm ± 1,2 cm`, ± 5°). Deja de alcanzarse si el carrito queda
+  en `dy ≳ 0` (para soltar) o `dy ≳ +1 cm` (para agarrar), es decir ~1 cm de margen. El error
+  sistemático de ~2 cm en `dy` de la cámara del carrito se come ese margen: **calibrar la cámara del
+  carrito** sigue siendo importante.
+- **No bajar `z_cuna_mm` en el yaml para «ganar alcance»:** es la altura medida de la cuna; bajarla
+  sin bajar la cuna física hace que la pinza choque con el carrito. **Mover la cuna de 11 a 9 cm
+  empeora** el alcance (la aleja del brazo).
+- **E2, E3 y E4 no están medidas.** `estaciones_E2.yaml` es la de E1 salvo `z_aproximacion_cuna_mm`
+  (la generó `armar_pista.py`), con las 4 ranuras de recepción en el mismo punto. E2, E3, E4 y el
+  `estaciones.yaml` genérico llevan `sin_medir: true`: el programa no mueve el brazo real con esa
+  línea (salvo `--forzar`).
+- **Tiempo de pit.** En la simulación, con `velocidad: 30`, E2 tarda ~20 s y E3 ~17 s en el cambio
+  (presupuesto: 10 s). Probar subir `velocidad` cuando E2/E3 ya estén medidas.
+- Herramientas nuevas: `herramientas/calibrar_cuna.py` (yaw_brazo, corrección, z y yaw de pinza a
+  partir de 2–3 poses del carrito), `herramientas/medir_almacen.py` ahora sirve para cualquier
+  estación y bandeja, y `herramientas/simular_carrera_integrada.py` simula con la ventana real del
+  carrito. Paso a paso en `INSTRUCCIONES_JUEVES.md` §5.
+
 ## 1. Hardware (primero: es lo que más tarda)
 
 - [ ] **Ménsula y cuna.** Ménsula lateral derecha de 8 × 8 cm con cuna cónica para cubos de 25 mm, con la cuna a 11 cm del centro del carrito. Medir la altura de la cuna (entre 9 y 12 cm) y escribirla en el `README.md`. Altura total del carrito ≤ 12,5 cm.
@@ -29,7 +55,7 @@ El código está completo y probado sin hardware (`pytest`: núcleo del carrito,
   - `z_cuna_mm`: z de la brida para agarrar el cubo en la cuna (con el carrito en la cruz).
   - `almacen_mm` y `recepcion_mm`: las 4 ranuras de cada bandeja.
   - `yaw_pinza_deg` si la pinza no muerde el cubo de frente.
-- [ ] **Alcance en los extremos.** Con la IK, el punto más cercano (carrito 4 cm hacia el brazo, cuna a 140 mm) no sale a `z_cuna_mm = 60`. Probar con el brazo real. Si no llega: bajar `z_cuna_mm`, mover la cuna de 11 a 9 cm (lo prevé el reto) o achicar `tol_pos` del carrito a 3 cm.
+- [ ] **Alcance en los extremos.** Ver punto 0: en E1 la cuna se alcanza en toda la ventana del carrito con ~1 cm de margen. Si en otra estación no llega: acercar `dy_objetivo` al brazo o achicar `tol_pos_m` de la estación (no bajar `z_cuna_mm` ni mover la cuna a 9 cm).
 - [ ] Medir cuánto tarda un cambio completo. El pit tiene que durar ≤ 10 s desde que el carrito frena hasta que arranca. Si no alcanza, subir `velocidad` y bajar `t_pinza_s`. E1 ya deja el cubo listo sobre la cuna mientras espera.
 
 ## 4. Integración y día de carrera

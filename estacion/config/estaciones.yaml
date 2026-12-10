@@ -2,6 +2,10 @@
 # Coordenadas del brazo en mm, en el marco de get_coords()/send_coords() (origen en la base).
 # Todo lo marcado MEDIR se ajusta en la mesa real (ver PENDIENTES.md). Si el curso entrega
 # docks/dock_frames.yaml, copien de ahí `brazo_en_dock` y `yaw_brazo_deg` de cada estación.
+# PLANTILLA GENÉRICA (valores del 3/12, desactualizados): para un brazo real usen
+# estaciones_E<n>.yaml / estaciones_este_brazo.yaml. Con sin_medir el brazo real no arranca.
+
+sin_medir: true
 
 comun:
   velocidad: 30                 # velocidad de pymycobot (1-100)

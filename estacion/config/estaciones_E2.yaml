@@ -1,3 +1,8 @@
+# E2: SOLO z_aproximacion_cuna_mm (20) se ajustó en su mesa el 7/12. Almacén, recepción,
+# correccion_cuna_mm, yaw_brazo_deg y z_cuna_mm son los de E1 (los copió armar_pista.py), y las
+# 4 ranuras de recepción son el mismo punto. Hay que medir E2 igual que E3/E4 (o traer de la
+# Jetson 172.32.1.130 el estaciones_este_brazo.yaml que de verdad usa y reemplazar este archivo).
+sin_medir: true
 comun:
   velocidad: 30
   cuna_en_carrito:
