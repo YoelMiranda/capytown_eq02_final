@@ -36,3 +36,22 @@ def test_parada_corta_el_cambio(cfg, brazo, parada):
     e = EstrategiaDeCambio(3, brazo, cfg['comun'], cfg['estaciones'][3], parada)
     r = e.cambiar(PoseDock(0, 0, 0), 'B')
     assert not r.ok
+
+
+def test_cuna_fuera_de_alcance_se_rechaza_sin_mover(cfg, brazo, parada):
+    cfg['comun']['precargar_e1'] = False
+    e = EstrategiaDeCambio(2, brazo, cfg['comun'], cfg['estaciones'][2], parada)
+    n = len(brazo.movs)
+    r = e.cambiar(PoseDock(0.0, 0.15, 0.0), 'A')          # carrito 15 cm lejos del brazo
+    assert not r.ok and 'fuera de alcance' in r.error
+    assert len(brazo.movs) == n and e.i_almacen == 0 and e.i_recepcion == 0
+    for palabra in ('no llegó', 'brazo', 'parada', 'llena', 'vací', 'turno', 'roja'):
+        assert palabra not in r.error.lower()              # el carrito lo trata como reintentable
+
+
+def test_acercar_si_no_alcanza_no_rechaza(cfg, brazo):
+    from estacion_eq02.estrategia import EstrategiaDeCambio, PoseDock
+    c = dict(cfg['comun'], acercar_si_no_alcanza=True)
+    est = EstrategiaDeCambio(2, brazo, c, cfg['estaciones'][2])
+    r = est.cambiar(PoseDock(0.0, 0.05, 0.0), "A")
+    assert r.ok, r.error

@@ -60,7 +60,8 @@ class EstrategiaDeCambio:
             raise ErrorBrazo(sol['motivo'])
         self.brazo.enviar_angulos(sol['q'], self.vel)
         ok, q_fin = self.brazo.esperar_llegada(sol['q'], tol_deg=float(self.c.get('tol_llegada_deg', 2.5)),
-                                               timeout=float(self.c.get('t_max_movimiento', 6.0)), parada=self.parada)
+                                               timeout=float(self.c.get('t_max_movimiento', 6.0)), parada=self.parada,
+                                               tol6_deg=float(self.c.get('tol_j6_deg', 12.0)))
         if not ok and q_fin is not None and not self.parada.is_set():
             # J6 (giro de la muñeca) a veces se queda unos grados corto y no afecta la posición:
             # se acepta si J1..J5 llegaron y J6 está dentro de tol_j6_deg (la cuna cónica centra el cubo)
@@ -91,14 +92,35 @@ class EstrategiaDeCambio:
         self._ir(x, y, za, yaw)
         self._ir(x, y, z, yaw)
         self._pinza(self.c.get('pinza_cerrada', 25))
+        self._subir(x, y, z, za, yaw)
+
+    def _subir(self, x, y, z, za, yaw):
+        """Retirada tras soltar o agarrar: sube en vertical lo más que permita el alcance (hasta
+        z_retirada_mm sobre el punto); si no llegó, termina de subir acercándose a la base."""
+        q = self.brazo.leer_angulos()
+        semillas = [q] if q is not None else [ik.semilla_natural((x, y, za))]
+        alto = float(self.c.get('z_retirada_mm', 100))
+        for dz in (alto, 70.0, 50.0, 35.0, 25.0, 18.0, 12.0):
+            if dz <= alto and z + dz > za and ik.resolver((x, y, z + dz), yaw, semillas)['ok']:
+                za = z + dz
+                break
         self._ir(x, y, za, yaw)
+        if za >= z + alto - 1:
+            return
+        r = math.hypot(x, y)
+        for d in (60.0, 100.0, 150.0):
+            s = max(r - d, 40.0) / r
+            p = (x * s, y * s, z + alto)
+            if ik.resolver(p, yaw, [ik.semilla_natural(p)])['ok']:
+                self._ir(p[0], p[1], p[2], yaw)
+                return
 
     def dejar(self, x, y, z, yaw, za_mm=None):
         za = z + float(self.c.get('z_aproximacion_mm', 60) if za_mm is None else za_mm)
         self._ir(x, y, za, yaw)
         self._ir(x, y, z + float(self.c.get('holgura_soltar_mm', 5)), yaw)
         self._pinza(self.c.get('pinza_abierta', 100))
-        self._ir(x, y, za, yaw)
+        self._subir(x, y, z, za, yaw)
 
     def reposo(self):
         x, y, z = self.e.get('reposo_mm', self.c.get('reposo_mm', (120.0, 120.0, 200.0)))
@@ -129,6 +151,19 @@ class EstrategiaDeCambio:
         self.dejar(float(x), float(y), float(z), math.radians(float(self.c.get('yaw_almacen_deg', 0.0))))
         self.i_recepcion += 1
 
+    def fuera_de_alcance(self, x, y, z, yaw):
+        """Motivo si la cuna no se alcanza con margen (None si se alcanza). Se comprueba ANTES de
+        mover nada: así una pose mala se rechaza sin gastar ranuras y el carrito se reacomoda.
+        El texto evita las palabras que el carrito trata como falla del brazo."""
+        q_act = self.brazo.leer_angulos()
+        semillas = [q_act] if q_act is not None else [ik.semilla_natural((x, y, z))]
+        margen = float(self.c.get('margen_alcance_mm', 8.0))
+        for zz in (z + self._za_cuna() + margen, z + float(self.c.get('holgura_soltar_mm', 5))):
+            if not ik.resolver((x, y, zz), yaw, semillas)['ok']:
+                return (f'cuna fuera de alcance (radio {math.hypot(x, y):.0f} mm, z {zz:.0f} mm con '
+                        f'{margen:.0f} mm de margen): acercar el carrito al lado de la estación')
+        return None
+
     def reiniciar(self, i_almacen=0, i_recepcion=0):
         self.i_almacen, self.i_recepcion = i_almacen, i_recepcion
         self.precargada = False
@@ -142,6 +177,20 @@ class EstrategiaDeCambio:
             yaw = yaw_cubo + math.radians(float(self.c.get('yaw_pinza_deg', 0.0)))
             z = float(self.c.get('z_cuna_mm', 60))
             trae = pieza_trae if pieza_trae is not None else PIEZA_RECIBE[self.rol]
+            lejos = self.fuera_de_alcance(x, y, z, yaw)
+            if lejos and bool(self.c.get('acercar_si_no_alcanza', False)):
+                # en vez de rechazar: el punto alcanzable más cercano en la misma dirección
+                r = math.hypot(x, y)
+                for k in range(1, 61):
+                    s = max(r - 2.0 * k, 1.0) / r
+                    if self.fuera_de_alcance(x * s, y * s, z, yaw) is None:
+                        import logging
+                        logging.getLogger('estrategia').warning(
+                            'cuna a %.0f mm: no alcanza, suelto %.0f mm más cerca de la base', r, 2.0 * k)
+                        x, y, lejos = x * s, y * s, None
+                        break
+            if lejos:
+                return ResultadoCambio(False, None, round(time.time() - t0, 2), lejos, None)
             if self.rol in (2, 3, 4) and trae is not None:
                 self.reposo()                 # paso alto
                 self.tomar(x, y, z, yaw, self._za_cuna())

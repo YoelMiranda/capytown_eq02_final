@@ -84,6 +84,14 @@ class Piloto(Node):
         P('tol_lateral', 0.010)          # m, |dy| máximo para corregir solo girando y avanzando
         P('l_persecucion', 0.25)
         P('dy_objetivo', -0.006)         # m, parar un poco hacia el brazo (derecha): la cuna queda más cerca         # m, punto de mira sobre el eje del dock al acercarse
+        # Ventana de aceptación del primer acople (marco del dock, sin restar dy_objetivo). Es
+        # asimétrica porque el alcance del brazo solo empeora al alejarse de él (dy > 0): más cerca
+        # siempre sirve. La estación comprueba la IK antes de moverse; si no llega, se acopla fino.
+        P('estacion_inicial', 1)
+        P('cuenta_s', 0)                 # s de cuenta regresiva tras «Iniciar» (0 = sale de inmediato)
+        P('dy_min', -0.035)
+        P('dy_max', 0.005)
+        P('tol_dx', 0.015)
         P('max_intentos_estacion', 3)    # solicitudes con fallo del brazo antes de pedir ayuda
         P('t_max_cambiando', 90.0)       # s, espera máxima mientras la estación está CAMBIANDO
         g = lambda n: self.get_parameter(n).value
@@ -105,6 +113,7 @@ class Piloto(Node):
         self.tol_lat = float(g('tol_lateral'))
         self.L = float(g('l_persecucion'))
         self.dy_obj = float(g('dy_objetivo'))
+        self.dy_min, self.dy_max, self.tol_dx = float(g('dy_min')), float(g('dy_max')), float(g('tol_dx'))
         self.max_int_est = int(g('max_intentos_estacion'))
         self.t_max_cambiando = float(g('t_max_cambiando'))
         self.llego = False
@@ -486,11 +495,18 @@ class Piloto(Node):
         falta = -m2.x if m2 is not None and -0.05 < -m2.x < 0.6 else atras
         self.avanzar(falta / self.est.cd, destino=est)
 
-    def acoplar(self, est: int, m: Pose2D, reintentos=0, tol_pos=None):
-        """Acople fino hasta quedar dentro de tolerancia. Primero lo barato: si el error lateral
-        ya es chico, basta girar en el sitio y avanzar/retroceder sobre el eje; si no, reentra."""
+    def aceptable(self, m: Pose2D) -> bool:
+        """Primer acople: dentro de la ventana asimétrica (el brazo alcanza; la estación lo confirma)."""
+        return (abs(m.x) <= self.tol_dx and self.dy_min <= m.y <= self.dy_max
+                and abs(math.degrees(m.th)) <= self.tol_ang)
+
+    def acoplar(self, est: int, m: Pose2D, reintentos=0, tol_pos=None, estricto=False):
+        """Acople hasta quedar en la ventana (o, con estricto, dentro de tol_pos del punto de parada).
+        Primero lo barato: si el error lateral ya es chico, basta girar en el sitio y
+        avanzar/retroceder sobre el eje; si no, reentra."""
         tol_pos = tol_pos or self.tol_pos
-        while not dentro_tolerancia(self._rel(m), tol_pos, self.tol_ang):
+        ok = (lambda p: dentro_tolerancia(self._rel(p), tol_pos, self.tol_ang)) if estricto else self.aceptable
+        while not ok(m):
             if reintentos >= self.max_reintentos:
                 if self.ficticia:
                     self._nota(f'E{est}: PRACTICA, sigo fuera de tolerancia')
@@ -589,7 +605,7 @@ class Piloto(Node):
                 m = m2
                 self.reset_pose(dock_a_mapa(est, m))
                 if resp is not None:           # hubo respuesta: el problema es la pose
-                    m, r = self.acoplar(est, m, tol_pos=self.tol_pos * 0.6)
+                    m, r = self.acoplar(est, m, tol_pos=self.tol_pos, estricto=True)
                     reint += r
             self._esperar(0.5)
 
@@ -697,8 +713,8 @@ class Piloto(Node):
         self.cron.iniciar(time.time())
         self.n_interv, self.bitacora, self.pieza = 0, [], None
         self.ultimo_tramo = None
-        est = 1
-        self._nota('Inicio de la tanda')
+        est = int(self.get_parameter('estacion_inicial').value)   # 1 normal; otra para seguir una tanda cortada
+        self._nota('Inicio de la tanda' + (f' desde E{est}' if est != 1 else ''))
         self.llego = False
         m = self.medir(est, t_max=5.0)   # si E1 está lejos, primero avanza hasta él
         if m is not None:
@@ -777,7 +793,7 @@ class Piloto(Node):
             if self.odom is None:
                 self._nota('«Iniciar» ignorado: no llega /odom')
                 continue
-            for n in (3, 2, 1):
+            for n in range(int(self.get_parameter('cuenta_s').value), 0, -1):
                 self.estado, self.cuenta = 'CUENTA', n
                 time.sleep(1.0)
             self.cuenta = 0

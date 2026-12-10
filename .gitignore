@@ -8,3 +8,6 @@ log/
 *.egg-info/
 # la evidencia se copia a evidencia/ a mano al terminar la tanda (videos pesados: ver evidencia/README.md)
 evidencia/**/bags/
+
+# askpass con claves de SSH: nunca al repo
+herramientas/**/ask*.sh

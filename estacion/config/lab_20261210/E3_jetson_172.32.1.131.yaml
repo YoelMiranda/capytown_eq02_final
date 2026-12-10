@@ -1,0 +1,143 @@
+# 10/12/2026: signo_dy, cuna (medida en E1 con roscar5) y ranuras calibradas (respaldo .antes_20261210)
+comun:
+  velocidad: 70
+  cuna_en_carrito:
+  - 0.0
+  - -0.11
+  z_cuna_mm: 222.0
+  z_aproximacion_mm: 30.0
+  holgura_soltar_mm: 5.0
+  pinza_abierta: 100
+  pinza_cerrada: 12
+  t_pinza_s: 0.5
+  yaw_pinza_deg: 23.2
+  yaw_almacen_deg: -49.7
+  reposo_mm:
+  - 100.0
+  - -100.0
+  - 250.0
+  precargar_e1: true
+  tol_pos_m: 0.115
+  tol_ang_deg: 9.5
+  tol_llegada_deg: 3.5
+  t_max_movimiento: 8.0
+  t_lista_s: 1.5
+  z_aproximacion_cuna_mm: 3.0
+  signo_dy: -1
+  margen_alcance_mm: 15.0
+  acercar_si_no_alcanza: true
+  z_retirada_mm: 100.0
+  tol_j6_deg: 12.0
+estaciones:
+  1:
+    brazo_en_dock:
+    - 0.0
+    - -0.29
+    yaw_brazo_deg: -16.9
+    correccion_cuna_mm:
+    - -14.6
+    - 52.3
+    almacen_mm:
+    - - 165.7
+      - -46.6
+      - 86.2
+    - - 274.1
+      - -54.8
+      - 90.9
+    - - 279.9
+      - 35.3
+      - 94.7
+    - - 176.3
+      - 39.8
+      - 80.2
+    recepcion_mm: []
+  2:
+    brazo_en_dock:
+    - 0.0
+    - -0.29
+    yaw_brazo_deg: -16.9
+    correccion_cuna_mm:
+    - -14.6
+    - 52.3
+    almacen_mm:
+    - - 165.7
+      - -46.6
+      - 86.2
+    - - 274.1
+      - -54.8
+      - 90.9
+    - - 279.9
+      - 35.3
+      - 94.7
+    - - 176.3
+      - 39.8
+      - 80.2
+    recepcion_mm:
+    - - 93.6
+      - -148.3
+      - 110.4
+    - - 93.6
+      - -148.3
+      - 110.4
+    - - 93.6
+      - -148.3
+      - 110.4
+    - - 93.6
+      - -148.3
+      - 110.4
+  3:
+    brazo_en_dock:
+    - 0.0
+    - -0.29
+    yaw_brazo_deg: -16.9
+    correccion_cuna_mm:
+    - -18.0
+    - 115.1
+    almacen_mm:
+    - - 146.8
+      - -68.3
+      - 88.0
+    - - 223.7
+      - -68.4
+      - 88.0
+    - - 228.7
+      - 62.9
+      - 88.0
+    - - 148.8
+      - 67.7
+      - 88.0
+    recepcion_mm:
+    - - 100.0
+      - -130.0
+      - 95.0
+    - - 160.0
+      - -135.0
+      - 95.0
+    - - 220.0
+      - -135.0
+      - 95.0
+    - - 160.0
+      - -180.0
+      - 95.0
+  4:
+    brazo_en_dock:
+    - 0.0
+    - -0.29
+    yaw_brazo_deg: -16.9
+    correccion_cuna_mm:
+    - -14.6
+    - 52.3
+    almacen_mm: []
+    recepcion_mm:
+    - - 93.6
+      - -148.3
+      - 110.4
+    - - 93.6
+      - -148.3
+      - 110.4
+    - - 93.6
+      - -148.3
+      - 110.4
+    - - 93.6
+      - -148.3
+      - 110.4

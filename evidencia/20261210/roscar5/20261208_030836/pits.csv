@@ -1,0 +1,3 @@
+vuelta,estacion,llegada,t_pit,err_pos_antes_cm,err_ang_antes_deg,err_pos_despues_cm,err_ang_despues_deg,reintentos,cd,ca,pieza
+1,1,1796699355.2283933,10.7,3.07,0.51,3.64,1.46,0,1.0,1.0,A
+1,2,1796699393.3982656,47.48,5.54,2.86,2.42,0.0,1,0.97,0.9742,B
